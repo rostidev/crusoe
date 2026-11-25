@@ -1,0 +1,41 @@
+CRUSOE="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+TARGET=x86_64-crusoe-linux-gnu
+SYSROOT=$CRUSOE/var/sysroot
+CROSS=$CRUSOE/var/cross
+PATH=$CROSS/bin:$PATH
+
+export CRUSOE TARGET SYSROOT CROSS PATH
+
+fetch() {
+    local url="$1"     # the URL argument
+    local want="$2"    # expected hash argument
+    local file
+    local got
+
+    file="${url##*/}"
+    mkdir -p "$CRUSOE/var/cache"
+    [ -n "$want" ] || { echo "fetch: empty hash for $file" >&2; return 1; }
+
+    if [ -f "$CRUSOE/var/cache/$file" ]; then
+        got=$(sha512sum "$CRUSOE/var/cache/$file" | cut -d' ' -f1)
+        if [ "$got" = "$want" ]; then
+            echo "cache: $file" >&2
+            printf '%s\n' "$CRUSOE/var/cache/$file"
+            return 0
+        fi
+        echo "cache: $file hash mismatch, refetching" >&2
+    fi
+
+    echo "fetch: $url" >&2
+    curl -fL --retry 3 -o "$CRUSOE/var/cache/$file.part" "$url"
+
+    got=$(sha512sum "$CRUSOE/var/cache/$file.part" | cut -d' ' -f1)
+    if [ "$got" != "$want" ]; then
+        rm -f "$CRUSOE/var/cache/$file.part"
+        echo "fetch: HASH MISMATCH for $file" >&2
+        return 1
+    fi
+
+    mv "$CRUSOE/var/cache/$file.part" "$CRUSOE/var/cache/$file"
+    printf '%s\n' "$CRUSOE/var/cache/$file"
+}

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ./common
+
+rm -rf "$SYSROOT" "$CROSS" "$CRUSOE/var/work"
+
+./sysroot
+./binutils

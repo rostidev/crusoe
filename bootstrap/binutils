@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ./common
+source ./versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/binutils/binutils-$BINUTILS_VERSION.$BINUTILS_SUFFIX" \
+  "$BINUTILS_SHA512")
+
+mkdir -p "$CRUSOE/var/work/binutils" && cd "$CRUSOE/var/work/binutils"
+tar xf "$tarball"
+mkdir -p build && cd build
+
+../binutils-$BINUTILS_VERSION/configure \
+  --prefix="$CROSS" \
+  --target="$TARGET" \
+  --with-sysroot="$SYSROOT" \
+  --disable-nls \
+  --disable-werror \
+  --disable-multilib \
+  --disable-gprofng \
+  --enable-new-dtags \
+  --enable-default-hash-style=gnu \
+  --enable-deterministic-archives
+
+make -j"$(nproc)"
+make install
