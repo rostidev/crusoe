@@ -14,6 +14,11 @@ export GCC_VERSION=16.2.0
 export GCC_SUFFIX=tar.xz
 export GCC_SHA256=e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e
 
+# --- glibc ---
+export GLIBC_VERSION=2.44
+export GLIBC_SUFFIX=tar.xz
+export GLIBC_SHA256=37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
+
 # --- GCC support libraries ---
 export GMP_VERSION=6.3.0
 export GMP_SUFFIX=tar.xz

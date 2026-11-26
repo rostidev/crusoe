@@ -32,3 +32,4 @@ trap cleanup_work EXIT
 ./binutils
 ./zstd
 ./gcc-pass1
+./glibc

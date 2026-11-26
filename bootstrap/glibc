@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ./common
+source ./versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/glibc/glibc-$GLIBC_VERSION.$GLIBC_SUFFIX" \
+  "$GLIBC_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/glibc"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="glibc-$GLIBC_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$("../$src/scripts/config.guess")
+
+BUILD_CC=gcc \
+CC="$TARGET-gcc" \
+CXX="$TARGET-g++" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --prefix=/usr \
+  --host="$TARGET" \
+  --build="$build_triplet" \
+  --with-headers="$SYSROOT/usr/include" \
+  --enable-kernel=7.3.6 \
+  --disable-werror \
+  --disable-static-c++-link-check
+
+make -j"$(nproc)"
+make install DESTDIR="$SYSROOT"
