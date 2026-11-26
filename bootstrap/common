@@ -8,7 +8,7 @@ export CRUSOE TARGET SYSROOT CROSS PATH
 
 fetch() {
     local url="$1"     # the URL argument
-    local want="$2"    # expected hash argument
+    local want="$2"    # expected SHA-256 argument
     local file
     local got
 
@@ -17,7 +17,7 @@ fetch() {
     [ -n "$want" ] || { echo "fetch: empty hash for $file" >&2; return 1; }
 
     if [ -f "$CRUSOE/var/cache/$file" ]; then
-        got=$(sha512sum "$CRUSOE/var/cache/$file" | cut -d' ' -f1)
+        got=$(sha256sum "$CRUSOE/var/cache/$file" | cut -d' ' -f1)
         if [ "$got" = "$want" ]; then
             echo "cache: $file" >&2
             printf '%s\n' "$CRUSOE/var/cache/$file"
@@ -29,7 +29,7 @@ fetch() {
     echo "fetch: $url" >&2
     curl -fL --retry 3 -o "$CRUSOE/var/cache/$file.part" "$url"
 
-    got=$(sha512sum "$CRUSOE/var/cache/$file.part" | cut -d' ' -f1)
+    got=$(sha256sum "$CRUSOE/var/cache/$file.part" | cut -d' ' -f1)
     if [ "$got" != "$want" ]; then
         rm -f "$CRUSOE/var/cache/$file.part"
         echo "fetch: HASH MISMATCH for $file" >&2

@@ -4,7 +4,29 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source ./common
 
-rm -rf "$SYSROOT" "$CROSS" "$CRUSOE/var/work"
+rm -rf "$SYSROOT" "$CROSS"
+
+mkdir -p "$CRUSOE/var/work"
+run=1
+while [[ -e "$CRUSOE/var/work/run-$run" ]]; do
+  run=$((run + 1))
+done
+
+export CRUSOE_WORK="$CRUSOE/var/work/run-$run"
+mkdir "$CRUSOE_WORK"
+
+cleanup_work() {
+  local status=$?
+  trap - EXIT
+  if (( status == 0 )); then
+    rm -rf -- "$CRUSOE_WORK" || status=$?
+  else
+    echo "build failed; work kept at $CRUSOE_WORK" >&2
+  fi
+  exit "$status"
+}
+trap cleanup_work EXIT
 
 ./sysroot
+./headers
 ./binutils

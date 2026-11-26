@@ -7,11 +7,15 @@ source ./versions
 
 tarball=$(fetch \
   "https://ftp.gnu.org/gnu/binutils/binutils-$BINUTILS_VERSION.$BINUTILS_SUFFIX" \
-  "$BINUTILS_SHA512")
+  "$BINUTILS_SHA256")
 
-mkdir -p "$CRUSOE/var/work/binutils" && cd "$CRUSOE/var/work/binutils"
+work_root="${CRUSOE_WORK:-$CRUSOE/var/work}"
+work="$work_root/binutils"
+mkdir -p "$work"
+cd "$work"
 tar xf "$tarball"
-mkdir -p build && cd build
+mkdir -p build
+cd build
 
 ../binutils-$BINUTILS_VERSION/configure \
   --prefix="$CROSS" \
