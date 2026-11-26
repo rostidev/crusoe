@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ./common
+source ./versions
+
+tarball=$(fetch \
+  "https://github.com/facebook/zstd/archive/v$ZSTD_VERSION.$ZSTD_SUFFIX" \
+  "$ZSTD_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/zstd"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+make -C "zstd-$ZSTD_VERSION" \
+  -j"$(nproc)" \
+  PREFIX="$HOST_TOOLS" \
+  install

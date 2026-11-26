@@ -25,6 +25,7 @@ cd build
   --disable-werror \
   --disable-multilib \
   --disable-gprofng \
+  --enable-plugins \
   --enable-new-dtags \
   --enable-default-hash-style=gnu \
   --enable-deterministic-archives

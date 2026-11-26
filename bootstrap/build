@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source ./common
 
-rm -rf "$SYSROOT" "$CROSS"
+rm -rf "$SYSROOT" "$CROSS" "$HOST_TOOLS"
 
 mkdir -p "$CRUSOE/var/work"
 run=1
@@ -30,3 +30,5 @@ trap cleanup_work EXIT
 ./sysroot
 ./headers
 ./binutils
+./zstd
+./gcc-pass1

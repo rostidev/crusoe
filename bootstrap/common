@@ -2,9 +2,15 @@ CRUSOE="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TARGET=x86_64-crusoe-linux-gnu
 SYSROOT=$CRUSOE/var/sysroot
 CROSS=$CRUSOE/var/cross
+HOST_TOOLS=$CRUSOE/var/host-tools
 PATH=$CROSS/bin:$PATH
 
-export CRUSOE TARGET SYSROOT CROSS PATH
+case ":${LD_LIBRARY_PATH:-}:" in
+    *":$HOST_TOOLS/lib:"*) ;;
+    *) LD_LIBRARY_PATH=$HOST_TOOLS/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ;;
+esac
+
+export CRUSOE TARGET SYSROOT CROSS HOST_TOOLS PATH LD_LIBRARY_PATH
 
 fetch() {
     local url="$1"     # the URL argument
