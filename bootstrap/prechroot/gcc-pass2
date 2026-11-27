@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-source ./common
-source ./versions
+source ../common
+source ../versions
 
 gcc_tarball=$(fetch \
   "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.$GCC_SUFFIX" \
@@ -24,7 +24,7 @@ gettext_tarball=$(fetch \
   "https://ftp.gnu.org/gnu/gettext/gettext-$GETTEXT_VERSION.$GETTEXT_SUFFIX" \
   "$GETTEXT_SHA256")
 
-work="${CRUSOE_WORK:-$CRUSOE/var/work}/gcc-pass1"
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/gcc-pass2"
 mkdir -p "$work"
 cd "$work"
 tar xf "$gcc_tarball"
@@ -46,21 +46,11 @@ cd build
   --prefix="$CROSS" \
   --target="$TARGET" \
   --with-sysroot="$SYSROOT" \
-  --with-newlib \
-  --without-headers \
   --with-zstd="$HOST_TOOLS" \
   --enable-languages=c,c++ \
   --enable-nls \
-  --disable-shared \
-  --disable-multilib \
-  --disable-threads \
-  --disable-libatomic \
-  --disable-libgomp \
-  --disable-libquadmath \
-  --disable-libsanitizer \
-  --disable-libssp \
-  --disable-libstdcxx \
-  --disable-libvtv
+  --enable-threads=posix \
+  --disable-multilib
 
-make -j"$(nproc)" all-gcc all-target-libgcc
-make install-gcc install-target-libgcc
+make -j"$(nproc)"
+make install

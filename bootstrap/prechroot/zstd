@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-source ./common
-source ./versions
+source ../common
+source ../versions
 
 tarball=$(fetch \
   "https://github.com/facebook/zstd/archive/v$ZSTD_VERSION.$ZSTD_SUFFIX" \

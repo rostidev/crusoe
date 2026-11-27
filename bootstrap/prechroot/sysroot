@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-source ./common
+source ../common
 
 # --- target root skeleton: usrmerge + lib64, decided now ---
 mkdir -p "$SYSROOT"/usr/{bin,sbin,lib,lib64,include}

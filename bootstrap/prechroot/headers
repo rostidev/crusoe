@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-source ./common
-source ./versions
+source ../common
+source ../versions
 
 tarball=$(fetch \
   "https://cdn.kernel.org/pub/linux/kernel/v${LINUX_SERIES}/linux-$LINUX_VERSION.$LINUX_SUFFIX" \

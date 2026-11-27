@@ -4,7 +4,7 @@ This directory builds the early cross-toolchain foundation for Crusoe Linux. Cru
 
 ## Current build
 
-Run `./build` from this directory. It executes the steps sequentially:
+Run `./build` from this directory. It invokes the steps in `prechroot/` sequentially to prepare the cross-toolchain and other prerequisites for creating the chroot environment. A later `chroot/` directory will hold steps that build and populate the chroot environment itself. Keeping these directories separate distinguishes preparation for the chroot from its construction.
 
 1. Create the target sysroot skeleton using `/usr`-merged symlinks.
 2. Install Linux userspace API headers (currently Linux 7.3.6).
