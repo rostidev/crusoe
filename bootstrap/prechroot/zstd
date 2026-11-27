@@ -6,7 +6,7 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://github.com/facebook/zstd/archive/v$ZSTD_VERSION.$ZSTD_SUFFIX" \
+  "https://github.com/meta/zstd/releases/download/v$ZSTD_VERSION/zstd-$ZSTD_VERSION.$ZSTD_SUFFIX" \
   "$ZSTD_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/zstd"
