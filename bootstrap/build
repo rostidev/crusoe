@@ -33,3 +33,4 @@ trap cleanup_work EXIT
 ./zstd
 ./gcc-pass1
 ./glibc
+./gcc-pass2

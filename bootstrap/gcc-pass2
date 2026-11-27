@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ./common
+source ./versions
+
+gcc_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.$GCC_SUFFIX" \
+  "$GCC_SHA256")
+gmp_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gmp/gmp-$GMP_VERSION.$GMP_SUFFIX" \
+  "$GMP_SHA256")
+mpfr_tarball=$(fetch \
+  "https://www.mpfr.org/mpfr-$MPFR_VERSION/mpfr-$MPFR_VERSION.$MPFR_SUFFIX" \
+  "$MPFR_SHA256")
+mpc_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/mpc/mpc-$MPC_VERSION.$MPC_SUFFIX" \
+  "$MPC_SHA256")
+isl_tarball=$(fetch \
+  "https://libisl.sourceforge.io/isl-$ISL_VERSION.$ISL_SUFFIX" \
+  "$ISL_SHA256")
+gettext_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gettext/gettext-$GETTEXT_VERSION.$GETTEXT_SUFFIX" \
+  "$GETTEXT_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/gcc-pass2"
+mkdir -p "$work"
+cd "$work"
+tar xf "$gcc_tarball"
+
+src="gcc-$GCC_VERSION"
+for dependency in gmp mpfr mpc isl gettext; do
+  mkdir -p "$src/$dependency"
+done
+tar xf "$gmp_tarball" -C "$src/gmp" --strip-components=1
+tar xf "$mpfr_tarball" -C "$src/mpfr" --strip-components=1
+tar xf "$mpc_tarball" -C "$src/mpc" --strip-components=1
+tar xf "$isl_tarball" -C "$src/isl" --strip-components=1
+tar xf "$gettext_tarball" -C "$src/gettext" --strip-components=1
+
+mkdir -p build
+cd build
+
+../gcc-$GCC_VERSION/configure \
+  --prefix="$CROSS" \
+  --target="$TARGET" \
+  --with-sysroot="$SYSROOT" \
+  --with-zstd="$HOST_TOOLS" \
+  --enable-languages=c,c++ \
+  --enable-nls \
+  --enable-threads=posix \
+  --disable-multilib
+
+make -j"$(nproc)"
+make install
