@@ -20,7 +20,7 @@ cd build
 ../binutils-$BINUTILS_VERSION/configure \
   --prefix="$CROSS" \
   --target="$TARGET" \
-  --with-sysroot="$SYSROOT" \
+  --with-sysroot \
   --disable-nls \
   --disable-werror \
   --disable-multilib \

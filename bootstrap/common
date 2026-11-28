@@ -1,6 +1,5 @@
 CRUSOE="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TARGET=x86_64-crusoe-linux-gnu
-SYSROOT=$CRUSOE/var/sysroot
 CROSS=$CRUSOE/var/cross
 HOST_TOOLS=$CRUSOE/var/host-tools
 PATH=$CROSS/bin:$PATH
@@ -10,7 +9,23 @@ case ":${LD_LIBRARY_PATH:-}:" in
     *) LD_LIBRARY_PATH=$HOST_TOOLS/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ;;
 esac
 
-export CRUSOE TARGET SYSROOT CROSS HOST_TOOLS PATH LD_LIBRARY_PATH
+export CRUSOE TARGET CROSS HOST_TOOLS PATH LD_LIBRARY_PATH
+
+get_target_sysroot() {
+    local gcc="$CROSS/bin/$TARGET-gcc"
+    local sysroot
+
+    if ! sysroot=$("$gcc" -print-sysroot); then
+        echo "bootstrap: failed to query sysroot from $gcc" >&2
+        return 1
+    fi
+    if [ -z "$sysroot" ]; then
+        echo "bootstrap: $gcc returned an empty sysroot" >&2
+        return 1
+    fi
+
+    printf '%s\n' "$sysroot"
+}
 
 fetch() {
     local url="$1"     # the URL argument

@@ -45,7 +45,7 @@ cd build
 ../gcc-$GCC_VERSION/configure \
   --prefix="$CROSS" \
   --target="$TARGET" \
-  --with-sysroot="$SYSROOT" \
+  --with-sysroot \
   --with-newlib \
   --without-headers \
   --with-zstd="$HOST_TOOLS" \

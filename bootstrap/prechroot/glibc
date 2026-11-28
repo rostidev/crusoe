@@ -18,6 +18,8 @@ src="glibc-$GLIBC_VERSION"
 mkdir -p build
 cd build
 
+sysroot=$(get_target_sysroot)
+
 build_triplet=$("../$src/scripts/config.guess")
 
 BUILD_CC=gcc \
@@ -29,10 +31,13 @@ RANLIB="$TARGET-ranlib" \
   --prefix=/usr \
   --host="$TARGET" \
   --build="$build_triplet" \
-  --with-headers="$SYSROOT/usr/include" \
+  --with-headers="$sysroot/usr/include" \
   --enable-kernel=7.3.6 \
   --disable-werror \
   --disable-static-c++-link-check
 
 make -j"$(nproc)"
-make install DESTDIR="$SYSROOT"
+make install DESTDIR="$sysroot"
+
+# workaround GCC's utterly idiotic requirement for supporting 64bit with multilib disabled
+mkdir -p "$sysroot/lib" "$sysroot/usr/lib"

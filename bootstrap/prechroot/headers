@@ -15,7 +15,9 @@ mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
+sysroot=$(get_target_sysroot)
+
 make -C "linux-$LINUX_VERSION" \
   headers_install \
   ARCH=x86 \
-  INSTALL_HDR_PATH="$SYSROOT/usr"
+  INSTALL_HDR_PATH="$sysroot/usr"
