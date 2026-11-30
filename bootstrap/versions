@@ -8,11 +8,11 @@ export BASH_VERSION=5.3
 export BASH_SUFFIX=tar.gz
 export BASH_SHA256=0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba
 
-# --- Linux userspace headers ---
+# --- Linux kernel ---
 export LINUX_SERIES=7.x
-export LINUX_VERSION=7.3.6
+export LINUX_VERSION=7.3.7
 export LINUX_SUFFIX=tar.xz
-export LINUX_SHA256=8183d475a76a0faffa92d6cd500af421f589dfd0300a0f1060bb875e11d45723
+export LINUX_SHA256=c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d
 
 # --- GCC ---
 export GCC_VERSION=16.2.0

@@ -15,13 +15,13 @@ The build runs the `prechroot/` steps first. They build tools that run on Fedora
 1. Binutils
 2. Zstandard, which GCC uses
 3. GCC pass 1, a temporary compiler used to build glibc
-4. Linux userspace headers (7.3.6)
-5. glibc (2.44), configured for Linux 7.3.6 and newer
+4. Linux userspace headers (7.3.7)
+5. glibc (2.44), configured for Linux 7.3.7 and newer
 6. GCC pass 2, the cross-compiler for building Crusoe programs on Fedora
 
 Next, the `chroot/` steps build an initial set of Crusoe tools and libraries and install them under `var/chroot`:
 
-1. Linux userspace headers (7.3.6)
+1. Linux userspace headers (7.3.7)
 2. glibc (2.44)
 3. Bash (5.3), with `/bin/sh` linked to `/bin/bash`
 4. Binutils (2.47)

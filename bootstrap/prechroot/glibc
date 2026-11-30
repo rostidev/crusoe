@@ -32,7 +32,7 @@ RANLIB="$TARGET-ranlib" \
   --host="$TARGET" \
   --build="$build_triplet" \
   --with-headers="$sysroot/usr/include" \
-  --enable-kernel=7.3.6 \
+  --enable-kernel=7.3.7 \
   --disable-werror \
   --disable-static-c++-link-check
 
