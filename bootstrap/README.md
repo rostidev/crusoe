@@ -1,27 +1,40 @@
 # Crusoe bootstrap
 
-This directory contains the scripts that build Crusoe's first cross-toolchain. It is an early step toward Crusoe Linux; it does not build a bootable system.
+These scripts build the first tools and prepare an early Crusoe filesystem. This is still a foundation: it is not a bootable system or a complete build environment.
 
-## Build
+## Run the build
 
-Run `./build` from this directory. It runs the scripts in `prechroot/` in order:
+From the project directory, run:
+
+```bash
+./bootstrap/build
+```
+
+The build runs the `prechroot/` steps first. They build tools that run on Fedora and create programs for Crusoe:
 
 1. Binutils
-2. Zstandard, used by GCC
-3. GCC pass 1, a temporary cross-compiler used to build glibc
+2. Zstandard, which GCC uses
+3. GCC pass 1, a temporary compiler used to build glibc
 4. Linux userspace headers (7.3.6)
 5. glibc (2.44), configured for Linux 7.3.6 and newer
-6. GCC pass 2, the full cross-compiler
+6. GCC pass 2, the cross-compiler for building Crusoe programs on Fedora
 
-Both GCC passes run on Fedora and build programs for Crusoe. Pass 2 can be used to build Crusoe programs from Fedora.
+Next, the `chroot/` steps build an initial set of Crusoe tools and libraries and install them under `var/chroot`:
 
-The scripts that build the chroot environment will be kept separately from these cross-toolchain steps.
+1. Linux userspace headers (7.3.6)
+2. glibc (2.44)
+3. Binutils (2.47)
+4. Zstandard (1.6.0)
+5. GCC (16.2.0), with C and C++ compilers
+
+These programs are built on Fedora to run inside the chroot tree. The tree is separate from the sysroot used by the Fedora cross-compiler, and it is not yet a complete environment for building Crusoe packages.
 
 ## Build files
 
-- `var/cache` stores downloaded source archives.
-- `var/cross` contains the cross-compiler, Binutils, and the Crusoe headers and libraries used to build programs.
-- `var/host-tools` contains tools needed while building the cross-compiler.
-- `var/work` holds source and build files during a run. Successful runs remove their work directory; failed runs keep it for inspection. Set `CRUSOE_WORK` to choose a work directory.
+- `var/cache` holds downloaded source archives.
+- `var/cross` holds the Fedora cross-compiler and the Crusoe headers and libraries it uses.
+- `var/chroot` is the filesystem tree being prepared for the chroot environment.
+- `var/host-tools` holds helper tools and libraries used while building the cross-compiler.
+- `var/work` holds source and build files while a step runs. Successful builds remove their work directory; failed builds keep it for inspection. Set `CRUSOE_WORK` to choose a work directory.
 
-Each run recreates `var/cross` and `var/host-tools`.
+Each run rebuilds `var/cross` and `var/host-tools`. It keeps `var/chroot` and installs or replaces files there.

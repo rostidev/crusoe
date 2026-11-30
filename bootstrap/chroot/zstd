@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://github.com/meta/zstd/releases/download/v$ZSTD_VERSION/zstd-$ZSTD_VERSION.$ZSTD_SUFFIX" \
+  "$ZSTD_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-zstd"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+make -C "zstd-$ZSTD_VERSION" \
+  -j"$(nproc)" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib64 \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib64/pkgconfig \
+  DESTDIR="$CHROOT" \
+  install

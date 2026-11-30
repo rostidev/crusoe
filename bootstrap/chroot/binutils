@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/binutils/binutils-$BINUTILS_VERSION.$BINUTILS_SUFFIX" \
+  "$BINUTILS_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-binutils"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="binutils-$BINUTILS_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$("../$src/config.guess")
+
+# This linker runs inside CHROOT and uses its root as /.
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --target="$TARGET" \
+  --prefix=/usr \
+  --disable-nls \
+  --disable-werror \
+  --disable-multilib \
+  --disable-gprofng \
+  --enable-plugins \
+  --enable-new-dtags \
+  --enable-default-hash-style=gnu \
+  --enable-deterministic-archives
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

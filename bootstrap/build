@@ -27,9 +27,19 @@ cleanup_work() {
 }
 trap cleanup_work EXIT
 
+# prechroot stage
+
 ./prechroot/binutils
 ./prechroot/zstd
 ./prechroot/gcc-pass1
 ./prechroot/headers
 ./prechroot/glibc
 ./prechroot/gcc-pass2
+
+# chroot stage
+
+./chroot/headers
+./chroot/glibc
+./chroot/binutils
+./chroot/zstd
+./chroot/gcc
