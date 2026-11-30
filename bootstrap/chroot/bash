@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.$BASH_SUFFIX" \
+  "$BASH_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-bash"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="bash-$BASH_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/support/config.guess")
+
+# Linux has named pipes; configure cannot run this test while cross-compiling.
+bash_cv_sys_named_pipes=present \
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --bindir=/bin \
+  --without-bash-malloc \
+  --enable-readline
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"
+
+ln -sfn bash "$CHROOT/bin/sh"
+ln -sfn ../../bin/bash "$CHROOT/usr/bin/bash"
+ln -sfn bash "$CHROOT/usr/bin/sh"

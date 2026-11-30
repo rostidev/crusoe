@@ -23,9 +23,10 @@ Next, the `chroot/` steps build an initial set of Crusoe tools and libraries and
 
 1. Linux userspace headers (7.3.6)
 2. glibc (2.44)
-3. Binutils (2.47)
-4. Zstandard (1.6.0)
-5. GCC (16.2.0), with C and C++ compilers
+3. Bash (5.3), with `/bin/sh` linked to `/bin/bash`
+4. Binutils (2.47)
+5. Zstandard (1.6.0)
+6. GCC (16.2.0), with C and C++ compilers
 
 These programs are built on Fedora to run inside the chroot tree. The tree is separate from the sysroot used by the Fedora cross-compiler, and it is not yet a complete environment for building Crusoe packages.
 
