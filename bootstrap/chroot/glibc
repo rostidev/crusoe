@@ -18,7 +18,7 @@ src="glibc-$GLIBC_VERSION"
 mkdir -p build
 cd build
 
-build_triplet=$("../$src/scripts/config.guess")
+build_triplet=$(sh "../$src/scripts/config.guess")
 
 BUILD_CC=gcc \
 CC="$TARGET-gcc --sysroot=$CHROOT" \

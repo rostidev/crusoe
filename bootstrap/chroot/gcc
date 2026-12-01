@@ -42,7 +42,7 @@ tar xf "$gettext_tarball" -C "$src/gettext" --strip-components=1
 mkdir -p build
 cd build
 
-build_triplet=$("../$src/config.guess")
+build_triplet=$(sh "../$src/config.guess")
 
 CC_FOR_BUILD=gcc \
 CXX_FOR_BUILD=g++ \

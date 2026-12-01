@@ -18,7 +18,7 @@ src="binutils-$BINUTILS_VERSION"
 mkdir -p build
 cd build
 
-build_triplet=$("../$src/config.guess")
+build_triplet=$(sh "../$src/config.guess")
 
 # This linker runs inside CHROOT and uses its root as /.
 PKG_CONFIG_PATH="$CHROOT/usr/lib64/pkgconfig" \
