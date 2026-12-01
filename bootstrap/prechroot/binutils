@@ -17,10 +17,12 @@ tar xf "$tarball"
 mkdir -p build
 cd build
 
+PKG_CONFIG_PATH="$CROSS/lib64/pkgconfig" \
 ../binutils-$BINUTILS_VERSION/configure \
   --prefix="$CROSS" \
   --target="$TARGET" \
   --with-sysroot \
+  --with-zstd \
   --disable-nls \
   --disable-werror \
   --disable-multilib \

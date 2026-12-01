@@ -16,5 +16,6 @@ tar xf "$tarball"
 
 make -C "zstd-$ZSTD_VERSION" \
   -j"$(nproc)" \
-  PREFIX="$HOST_TOOLS" \
+  PREFIX="$CROSS" \
+  LIBDIR="$CROSS/lib64" \
   install

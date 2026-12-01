@@ -46,7 +46,8 @@ cd build
   --prefix="$CROSS" \
   --target="$TARGET" \
   --with-sysroot \
-  --with-zstd="$HOST_TOOLS" \
+  --with-zstd="$CROSS" \
+  --with-zstd-lib="$CROSS/lib64" \
   --enable-languages=c,c++ \
   --enable-nls \
   --enable-threads=posix \

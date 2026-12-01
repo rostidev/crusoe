@@ -4,7 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source ./common
 
-rm -rf "$CROSS" "$HOST_TOOLS" "$CHROOT"
+host_arch=$(uname -m)
+if [[ "$host_arch" != x86_64 ]]; then
+  echo "build: unsupported host architecture '$host_arch' (requires x86_64)" >&2
+  exit 1
+fi
+
+rm -rf "$CROSS" "$CHROOT"
 
 mkdir -p "$CRUSOE/var/work"
 run=1
@@ -29,8 +35,8 @@ trap cleanup_work EXIT
 
 # prechroot stage
 
-./prechroot/binutils
 ./prechroot/zstd
+./prechroot/binutils
 ./prechroot/gcc-pass1
 ./prechroot/headers
 ./prechroot/glibc
@@ -45,6 +51,6 @@ trap cleanup_work EXIT
 ./chroot/sed
 ./chroot/pcre2
 ./chroot/grep
-./chroot/binutils
 ./chroot/zstd
+./chroot/binutils
 ./chroot/gcc

@@ -2,15 +2,14 @@ CRUSOE="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TARGET=x86_64-crusoe-linux-gnu
 CROSS=$CRUSOE/var/cross
 CHROOT=$CRUSOE/var/chroot
-HOST_TOOLS=$CRUSOE/var/host-tools
 PATH=$CROSS/bin:$PATH
 
 case ":${LD_LIBRARY_PATH:-}:" in
-    *":$HOST_TOOLS/lib:"*) ;;
-    *) LD_LIBRARY_PATH=$HOST_TOOLS/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ;;
+    *":$CROSS/lib64:"*) ;;
+    *) LD_LIBRARY_PATH=$CROSS/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ;;
 esac
 
-export CRUSOE TARGET CROSS CHROOT HOST_TOOLS PATH LD_LIBRARY_PATH
+export CRUSOE TARGET CROSS CHROOT PATH LD_LIBRARY_PATH
 
 get_target_sysroot() {
     local gcc="$CROSS/bin/$TARGET-gcc"

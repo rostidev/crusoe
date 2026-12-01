@@ -48,7 +48,8 @@ cd build
   --with-sysroot \
   --with-newlib \
   --without-headers \
-  --with-zstd="$HOST_TOOLS" \
+  --with-zstd="$CROSS" \
+  --with-zstd-lib="$CROSS/lib64" \
   --enable-languages=c,c++ \
   --enable-nls \
   --disable-shared \

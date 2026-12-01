@@ -21,6 +21,8 @@ cd build
 build_triplet=$("../$src/config.guess")
 
 # This linker runs inside CHROOT and uses its root as /.
+PKG_CONFIG_PATH="$CHROOT/usr/lib64/pkgconfig" \
+PKG_CONFIG_SYSROOT_DIR="$CHROOT" \
 CC="$TARGET-gcc --sysroot=$CHROOT" \
 AR="$TARGET-ar" \
 RANLIB="$TARGET-ranlib" \
@@ -30,6 +32,7 @@ RANLIB="$TARGET-ranlib" \
   --target="$TARGET" \
   --prefix=/usr \
   --libdir=/usr/lib64 \
+  --with-zstd \
   --disable-nls \
   --disable-werror \
   --disable-multilib \
