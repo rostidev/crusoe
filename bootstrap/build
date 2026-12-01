@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source ./common
 
-rm -rf "$CROSS" "$HOST_TOOLS"
+rm -rf "$CROSS" "$HOST_TOOLS" "$CHROOT"
 
 mkdir -p "$CRUSOE/var/work"
 run=1
