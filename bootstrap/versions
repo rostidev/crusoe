@@ -13,6 +13,11 @@ export COREUTILS_VERSION=9.12
 export COREUTILS_SUFFIX=tar.xz
 export COREUTILS_SHA256=a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210
 
+# --- GNU Sed ---
+export SED_VERSION=4.10
+export SED_SUFFIX=tar.xz
+export SED_SHA256=b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7
+
 # --- Linux kernel ---
 export LINUX_SERIES=7.x
 export LINUX_VERSION=7.3.7
