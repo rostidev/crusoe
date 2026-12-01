@@ -29,6 +29,7 @@ RANLIB="$TARGET-ranlib" \
   --host="$TARGET" \
   --target="$TARGET" \
   --prefix=/usr \
+  --libdir=/usr/lib64 \
   --disable-nls \
   --disable-werror \
   --disable-multilib \
