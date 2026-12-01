@@ -41,6 +41,7 @@ trap cleanup_work EXIT
 ./chroot/headers
 ./chroot/glibc
 ./chroot/bash
+./chroot/coreutils
 ./chroot/binutils
 ./chroot/zstd
 ./chroot/gcc

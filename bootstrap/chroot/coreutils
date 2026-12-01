@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/coreutils/coreutils-$COREUTILS_VERSION.$COREUTILS_SUFFIX" \
+  "$COREUTILS_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-coreutils"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="coreutils-$COREUTILS_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --enable-install-program=hostname
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"
