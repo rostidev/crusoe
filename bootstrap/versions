@@ -18,6 +18,16 @@ export SED_VERSION=4.10
 export SED_SUFFIX=tar.xz
 export SED_SHA256=b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7
 
+# --- PCRE2 ---
+export PCRE2_VERSION=10.49
+export PCRE2_SUFFIX=tar.bz2
+export PCRE2_SHA256=53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384
+
+# --- GNU Grep ---
+export GREP_VERSION=3.12
+export GREP_SUFFIX=tar.xz
+export GREP_SHA256=2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9
+
 # --- Linux kernel ---
 export LINUX_SERIES=7.x
 export LINUX_VERSION=7.3.7

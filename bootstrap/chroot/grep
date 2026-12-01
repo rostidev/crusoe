@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/grep/grep-$GREP_VERSION.$GREP_SUFFIX" \
+  "$GREP_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-grep"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="grep-$GREP_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+# Use the PCRE2 library installed in the target chroot, not Fedora's copy.
+PCRE_CFLAGS="-I$CHROOT/usr/include" \
+PCRE_LIBS="-L$CHROOT/usr/lib64 -lpcre2-8" \
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --enable-perl-regexp
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

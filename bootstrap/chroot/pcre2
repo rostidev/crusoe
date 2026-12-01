@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$PCRE2_VERSION/pcre2-$PCRE2_VERSION.$PCRE2_SUFFIX" \
+  "$PCRE2_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-pcre2"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="pcre2-$PCRE2_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --libdir=/usr/lib64
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"
