@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/diffutils/diffutils-$DIFFUTILS_VERSION.$DIFFUTILS_SUFFIX" \
+  "$DIFFUTILS_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-diffutils"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="diffutils-$DIFFUTILS_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+# Diffutils 3.12's bundled Gnulib check has no cross-compilation fallback.
+gl_cv_func_strcasecmp_works=yes \
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

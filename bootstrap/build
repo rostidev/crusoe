@@ -53,6 +53,7 @@ trap cleanup_work EXIT
 ./chroot/grep
 ./chroot/gawk
 ./chroot/findutils
+./chroot/diffutils
 ./chroot/zstd
 ./chroot/binutils
 ./chroot/gcc
