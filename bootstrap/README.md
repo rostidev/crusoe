@@ -29,10 +29,11 @@ Next, the `chroot/` steps cross-compile Crusoe tools and libraries and install t
 6. PCRE2 (10.49), used by Grep for `-P`
 7. Grep (3.12), with `-P` support
 8. Gawk (5.4.2), installed as both `gawk` and `awk`
-9. Zstandard (1.6.0), used by Binutils and GCC
-10. Binutils (2.47)
-11. GCC (16.2.0), with C and C++ compilers
-12. GNU Make (4.4.1)
+9. Findutils (4.11.0), providing `find`, `locate`, `updatedb`, and `xargs`
+10. Zstandard (1.6.0), used by Binutils and GCC
+11. Binutils (2.47)
+12. GCC (16.2.0), with C and C++ compilers
+13. GNU Make (4.4.1)
 
 `var/chroot` is separate from the cross-compiler's sysroot. It is the start of Crusoe's chroot build environment, but it is not complete yet.
 

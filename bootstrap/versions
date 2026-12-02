@@ -56,6 +56,11 @@ export GAWK_VERSION=5.4.2
 export GAWK_SUFFIX=tar.xz
 export GAWK_SHA256=b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a
 
+# --- GNU Findutils ---
+export FINDUTILS_VERSION=4.11.0
+export FINDUTILS_SUFFIX=tar.xz
+export FINDUTILS_SHA256=bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd
+
 # --- GNU Make ---
 export MAKE_VERSION=4.4.1
 export MAKE_SUFFIX=tar.gz
