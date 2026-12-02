@@ -30,33 +30,35 @@ get_target_sysroot() {
 fetch() {
     local url="$1"     # the URL argument
     local want="$2"    # expected SHA-256 argument
-    local file
+    local cache_subdir="${3:-}"
+    local cache_dir="$CRUSOE/var/cache${cache_subdir:+/$cache_subdir}"
+    local file="${url##*/}"
+    local path="$cache_dir/$file"
     local got
 
-    file="${url##*/}"
-    mkdir -p "$CRUSOE/var/cache"
+    mkdir -p "$cache_dir"
     [ -n "$want" ] || { echo "fetch: empty hash for $file" >&2; return 1; }
 
-    if [ -f "$CRUSOE/var/cache/$file" ]; then
-        got=$(sha256sum "$CRUSOE/var/cache/$file" | cut -d' ' -f1)
+    if [ -f "$path" ]; then
+        got=$(sha256sum "$path" | cut -d' ' -f1)
         if [ "$got" = "$want" ]; then
             echo "cache: $file" >&2
-            printf '%s\n' "$CRUSOE/var/cache/$file"
+            printf '%s\n' "$path"
             return 0
         fi
         echo "cache: $file hash mismatch, refetching" >&2
     fi
 
     echo "fetch: $url" >&2
-    curl -fL --retry 3 -o "$CRUSOE/var/cache/$file.part" "$url"
+    curl -fL --retry 3 -o "$path.part" "$url"
 
-    got=$(sha256sum "$CRUSOE/var/cache/$file.part" | cut -d' ' -f1)
+    got=$(sha256sum "$path.part" | cut -d' ' -f1)
     if [ "$got" != "$want" ]; then
-        rm -f "$CRUSOE/var/cache/$file.part"
+        rm -f "$path.part"
         echo "fetch: HASH MISMATCH for $file" >&2
         return 1
     fi
 
-    mv "$CRUSOE/var/cache/$file.part" "$CRUSOE/var/cache/$file"
-    printf '%s\n' "$CRUSOE/var/cache/$file"
+    mv "$path.part" "$path"
+    printf '%s\n' "$path"
 }

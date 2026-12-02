@@ -15,6 +15,26 @@ cd "$work"
 tar xf "$tarball"
 
 src="bash-$BASH_VERSION"
+patch_base_version=${BASH_VERSION//./}
+patch_count=${#BASH_PATCH_SHA256[@]}
+
+for ((patch_number = 1; patch_number <= patch_count; patch_number++)); do
+  printf -v patch_name 'bash%s-%03d' "$patch_base_version" "$patch_number"
+  patch_index=$((patch_number - 1))
+  patch_file=$(fetch \
+    "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION-patches/$patch_name" \
+    "${BASH_PATCH_SHA256[$patch_index]}" \
+    "patches/bash")
+
+  (cd "$src" && patch --batch -p0 < "$patch_file")
+done
+
+patchlevel=$(awk '/^#define PATCHLEVEL / { print $3 }' "$src/patchlevel.h")
+if [[ "$patchlevel" != "$patch_count" ]]; then
+  echo "bootstrap: Bash patch level is $patchlevel, expected $patch_count" >&2
+  exit 1
+fi
+
 mkdir -p build
 cd build
 
