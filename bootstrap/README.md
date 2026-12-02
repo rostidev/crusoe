@@ -31,10 +31,11 @@ Next, the `chroot/` steps cross-compile Crusoe tools and libraries and install t
 8. Gawk (5.4.2), installed as both `gawk` and `awk`
 9. Findutils (4.11.0), providing `find`, `locate`, `updatedb`, and `xargs`
 10. Diffutils (3.12), providing `diff`, `cmp`, `diff3`, and `sdiff`
-11. Zstandard (1.6.0), used by Binutils and GCC
-12. Binutils (2.47)
-13. GCC (16.2.0), with C and C++ compilers
-14. GNU Make (4.4.1)
+11. Patch (2.8.1), for applying source patches
+12. Zstandard (1.6.0), used by Binutils and GCC
+13. Binutils (2.47)
+14. GCC (16.2.0), with C and C++ compilers
+15. GNU Make (4.4.1)
 
 `var/chroot` is separate from the cross-compiler's sysroot. It is the start of Crusoe's chroot build environment, but it is not complete yet.
 

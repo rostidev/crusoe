@@ -66,6 +66,11 @@ export DIFFUTILS_VERSION=3.12
 export DIFFUTILS_SUFFIX=tar.xz
 export DIFFUTILS_SHA256=7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd
 
+# --- GNU Patch ---
+export PATCH_VERSION=2.8.1
+export PATCH_SUFFIX=tar.xz
+export PATCH_SHA256=3240c7959c5347c8ed347e3c4201c0337bf4240d5cf09d68889e58eeaba30e17
+
 # --- GNU Make ---
 export MAKE_VERSION=4.4.1
 export MAKE_SUFFIX=tar.gz
