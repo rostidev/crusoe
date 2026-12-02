@@ -51,6 +51,7 @@ trap cleanup_work EXIT
 ./chroot/sed
 ./chroot/pcre2
 ./chroot/grep
+./chroot/gawk
 ./chroot/zstd
 ./chroot/binutils
 ./chroot/gcc

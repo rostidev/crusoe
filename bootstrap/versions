@@ -51,6 +51,11 @@ export GREP_VERSION=3.12
 export GREP_SUFFIX=tar.xz
 export GREP_SHA256=2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9
 
+# --- GNU Awk ---
+export GAWK_VERSION=5.4.2
+export GAWK_SUFFIX=tar.xz
+export GAWK_SHA256=b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a
+
 # --- Linux kernel ---
 export LINUX_SERIES=7.x
 export LINUX_VERSION=7.3.7

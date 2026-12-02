@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gawk/gawk-$GAWK_VERSION.$GAWK_SUFFIX" \
+  "$GAWK_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-gawk"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="gawk-$GAWK_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --sysconfdir=/etc
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

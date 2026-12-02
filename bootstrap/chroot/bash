@@ -49,6 +49,7 @@ RANLIB="$TARGET-ranlib" \
   --build="$build_triplet" \
   --host="$TARGET" \
   --prefix=/usr \
+  --libdir=/usr/lib64 \
   --bindir=/bin \
   --without-bash-malloc \
   --enable-readline
