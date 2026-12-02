@@ -32,6 +32,7 @@ Next, the `chroot/` steps cross-compile Crusoe tools and libraries and install t
 9. Zstandard (1.6.0), used by Binutils and GCC
 10. Binutils (2.47)
 11. GCC (16.2.0), with C and C++ compilers
+12. GNU Make (4.4.1)
 
 `var/chroot` is separate from the cross-compiler's sysroot. It is the start of Crusoe's chroot build environment, but it is not complete yet.
 

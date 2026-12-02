@@ -56,6 +56,11 @@ export GAWK_VERSION=5.4.2
 export GAWK_SUFFIX=tar.xz
 export GAWK_SHA256=b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a
 
+# --- GNU Make ---
+export MAKE_VERSION=4.4.1
+export MAKE_SUFFIX=tar.gz
+export MAKE_SHA256=dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+
 # --- Linux kernel ---
 export LINUX_SERIES=7.x
 export LINUX_VERSION=7.3.7

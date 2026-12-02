@@ -55,3 +55,4 @@ trap cleanup_work EXIT
 ./chroot/zstd
 ./chroot/binutils
 ./chroot/gcc
+./chroot/make

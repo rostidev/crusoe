@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/make/make-$MAKE_VERSION.$MAKE_SUFFIX" \
+  "$MAKE_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-make"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="make-$MAKE_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+# Avoid detecting build-host Guile while cross-compiling.
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --without-guile
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"
