@@ -71,6 +71,21 @@ export PATCH_VERSION=2.8.1
 export PATCH_SUFFIX=tar.xz
 export PATCH_SHA256=3240c7959c5347c8ed347e3c4201c0337bf4240d5cf09d68889e58eeaba30e17
 
+# --- GNU gzip ---
+export GZIP_VERSION=1.15
+export GZIP_SUFFIX=tar.xz
+export GZIP_SHA256=9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48
+
+# --- XZ Utils ---
+export XZ_VERSION=5.8.4
+export XZ_SUFFIX=tar.xz
+export XZ_SHA256=4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b
+
+# --- GNU Tar ---
+export TAR_VERSION=1.35
+export TAR_SUFFIX=tar.xz
+export TAR_SHA256=4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16
+
 # --- GNU Make ---
 export MAKE_VERSION=4.4.1
 export MAKE_SUFFIX=tar.gz

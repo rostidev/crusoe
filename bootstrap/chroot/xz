@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://github.com/tukaani-project/xz/releases/download/v$XZ_VERSION/xz-$XZ_VERSION.$XZ_SUFFIX" \
+  "$XZ_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-xz"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="xz-$XZ_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --libdir=/usr/lib64
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

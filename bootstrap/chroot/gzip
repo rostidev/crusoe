@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gzip/gzip-$GZIP_VERSION.$GZIP_SUFFIX" \
+  "$GZIP_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-gzip"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="gzip-$GZIP_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/build-aux/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

@@ -55,7 +55,10 @@ trap cleanup_work EXIT
 ./chroot/findutils
 ./chroot/diffutils
 ./chroot/patch
+./chroot/gzip
+./chroot/xz
 ./chroot/zstd
+./chroot/tar
 ./chroot/binutils
 ./chroot/gcc
 ./chroot/make
