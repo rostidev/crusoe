@@ -21,7 +21,7 @@ The build host must be x86_64. The `prechroot/` steps build host tools and a cro
 
 Next, the `chroot/` steps create the limited install layout and empty mount-point directories, then cross-compile Crusoe tools and libraries into `var/chroot`:
 
-1. The limited filesystem layout and mount-point directories for `/dev`, `/proc`, `/sys`, and `/run`
+1. The limited filesystem layout and mount-point directories for `/dev`, `/proc`, `/sys`, `/run`, `/bootstrap/sources`, and `/bootstrap/inchroot`
 2. Linux userspace headers (7.3.7)
 3. glibc (2.44)
 4. Bash (5.3), with `/bin/sh` linked to `/bin/bash`
@@ -43,9 +43,17 @@ Next, the `chroot/` steps create the limited install layout and empty mount-poin
 
 `var/chroot` is separate from the cross-compiler's sysroot. It is the start of Crusoe's chroot build environment, but it is not complete yet.
 
+After the build, enter the chroot as root with:
+
+```bash
+sudo ./bootstrap/enter-chroot
+```
+
+The script mounts the host's `/dev`, `/proc`, and `/sys`, creates a temporary `/run`, bind-mounts `var/cache` at `/bootstrap/sources`, and bind-mounts `bootstrap/inchroot` at `/bootstrap/inchroot`. The source archives, patches, and in-chroot scripts are then available inside the chroot. These mounts are removed when the shell exits.
+
 ## Build files
 
-- `var/cache` holds downloaded source archives.
+- `var/cache` holds downloaded source archives and patches.
 - `var/cross` holds the cross-compiler that runs on the build host, its host-side Zstandard dependency, and the Crusoe headers and libraries in the compiler's sysroot.
 - `var/chroot` is the filesystem tree being prepared for the chroot environment.
 - `var/work` holds source and build files while a step runs. Successful builds remove their work directory; failed builds keep it for inspection. Set `CRUSOE_WORK` to choose a work directory.

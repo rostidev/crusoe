@@ -1,0 +1,80 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+host_path=$PATH
+source ./common
+PATH=$host_path
+unset LD_LIBRARY_PATH
+export PATH
+
+if (( EUID != 0 )); then
+  echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot" >&2
+  exit 1
+fi
+
+if [[ ! -x "$CHROOT/bin/bash" ]]; then
+  echo "enter-chroot: missing chroot shell at $CHROOT/bin/bash; run ./bootstrap/build first" >&2
+  exit 1
+fi
+
+if [[ ! -d "$CRUSOE/var/cache" ]]; then
+  echo "enter-chroot: missing source cache at $CRUSOE/var/cache; run ./bootstrap/build first" >&2
+  exit 1
+fi
+
+if [[ ! -d "$CRUSOE/bootstrap/inchroot" ]]; then
+  echo "enter-chroot: missing script directory at $CRUSOE/bootstrap/inchroot" >&2
+  exit 1
+fi
+
+for dir in dev proc sys run bootstrap/sources bootstrap/inchroot; do
+  if [[ ! -d "$CHROOT/$dir" ]]; then
+    echo "enter-chroot: missing mount point $CHROOT/$dir; run ./bootstrap/build first" >&2
+    exit 1
+  fi
+done
+
+mounts=()
+
+cleanup() {
+  local status=$?
+  local i
+  trap - EXIT
+
+  for ((i = ${#mounts[@]} - 1; i >= 0; i--)); do
+    if ! umount -R "${mounts[i]}"; then
+      echo "enter-chroot: failed to unmount ${mounts[i]}" >&2
+      status=1
+    fi
+  done
+
+  exit "$status"
+}
+trap cleanup EXIT
+
+mount --rbind /dev "$CHROOT/dev"
+mounts+=("$CHROOT/dev")
+mount --make-rslave "$CHROOT/dev"
+
+mount -t proc proc "$CHROOT/proc"
+mounts+=("$CHROOT/proc")
+
+mount -t sysfs sysfs "$CHROOT/sys"
+mounts+=("$CHROOT/sys")
+
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs "$CHROOT/run"
+mounts+=("$CHROOT/run")
+
+mount --bind "$CRUSOE/var/cache" "$CHROOT/bootstrap/sources"
+mounts+=("$CHROOT/bootstrap/sources")
+
+mount --bind "$CRUSOE/bootstrap/inchroot" "$CHROOT/bootstrap/inchroot"
+mounts+=("$CHROOT/bootstrap/inchroot")
+
+env -i \
+  HOME=/ \
+  PATH=/usr/bin:/usr/sbin:/bin:/sbin \
+  TERM="${TERM:-dumb}" \
+  PS1='[crusoe chroot] \w# ' \
+  chroot "$CHROOT" /bin/bash --login

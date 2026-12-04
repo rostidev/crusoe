@@ -22,4 +22,5 @@ chmod 0755 "$CHROOT"
 # Shared install prefixes and mount-point directories for a later chroot entry.
 make_dirs 0755 \
   bin dev etc lib lib64 proc run sbin sys var \
-  usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share
+  usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share \
+  bootstrap bootstrap/inchroot bootstrap/sources
