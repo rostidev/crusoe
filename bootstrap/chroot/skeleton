@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+cd "$(dirname "$0")"
+source ../common
+
+make_dirs() {
+  local mode="$1"
+  shift
+
+  local dir
+  for dir in "$@"; do
+    mkdir -p "$CHROOT/$dir"
+    chmod "$mode" "$CHROOT/$dir"
+  done
+}
+
+mkdir -p "$CHROOT"
+chmod 0755 "$CHROOT"
+
+# Shared install prefixes and mount-point directories for a later chroot entry.
+make_dirs 0755 \
+  bin dev etc lib lib64 proc run sbin sys var \
+  usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share

@@ -36,6 +36,3 @@ RANLIB="$TARGET-ranlib" \
 
 make -j"$(nproc)"
 make install DESTDIR="$CHROOT"
-
-# GCC pass 2's x86_64 search paths traverse these directories.
-mkdir -p "$CHROOT/lib" "$CHROOT/usr/lib"

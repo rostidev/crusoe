@@ -19,26 +19,27 @@ The build host must be x86_64. The `prechroot/` steps build host tools and a cro
 5. glibc (2.44), configured for Linux kernel 7.3.7 or later
 6. GCC pass 2, the cross-compiler for building Crusoe programs on the build host
 
-Next, the `chroot/` steps cross-compile Crusoe tools and libraries and install them under `var/chroot`:
+Next, the `chroot/` steps create the limited install layout and empty mount-point directories, then cross-compile Crusoe tools and libraries into `var/chroot`:
 
-1. Linux userspace headers (7.3.7)
-2. glibc (2.44)
-3. Bash (5.3), with `/bin/sh` linked to `/bin/bash`
-4. Coreutils (9.12)
-5. Sed (4.10)
-6. PCRE2 (10.49), used by Grep for `-P`
-7. Grep (3.12), with `-P` support
-8. Gawk (5.4.2), installed as both `gawk` and `awk`
-9. Findutils (4.11.0), providing `find`, `locate`, `updatedb`, and `xargs`
-10. Diffutils (3.12), providing `diff`, `cmp`, `diff3`, and `sdiff`
-11. Patch (2.8.1), for applying source patches
-12. GNU gzip (1.15)
-13. XZ Utils (5.8.4), including `liblzma`
-14. Zstandard (1.6.0), used by Binutils, GCC, and Tar
-15. GNU Tar (1.35), with gzip, XZ Utils, and Zstandard available for compression
-16. Binutils (2.47)
-17. GCC (16.2.0), with C and C++ compilers
-18. GNU Make (4.4.1)
+1. The limited filesystem layout and mount-point directories for `/dev`, `/proc`, `/sys`, and `/run`
+2. Linux userspace headers (7.3.7)
+3. glibc (2.44)
+4. Bash (5.3), with `/bin/sh` linked to `/bin/bash`
+5. Coreutils (9.12)
+6. Sed (4.10)
+7. PCRE2 (10.49), used by Grep for `-P`
+8. Grep (3.12), with `-P` support
+9. Gawk (5.4.2), installed as both `gawk` and `awk`
+10. Findutils (4.11.0), providing `find`, `locate`, `updatedb`, and `xargs`
+11. Diffutils (3.12), providing `diff`, `cmp`, `diff3`, and `sdiff`
+12. Patch (2.8.1), for applying source patches
+13. GNU gzip (1.15)
+14. XZ Utils (5.8.4), including `liblzma`
+15. Zstandard (1.6.0), used by Binutils, GCC, and Tar
+16. GNU Tar (1.35), with gzip, XZ Utils, and Zstandard available for compression
+17. Binutils (2.47)
+18. GCC (16.2.0), with C and C++ compilers
+19. GNU Make (4.4.1)
 
 `var/chroot` is separate from the cross-compiler's sysroot. It is the start of Crusoe's chroot build environment, but it is not complete yet.
 
