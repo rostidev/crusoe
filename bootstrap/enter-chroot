@@ -8,8 +8,15 @@ PATH=$host_path
 unset LD_LIBRARY_PATH
 export PATH
 
+if (($# != 1)); then
+  echo "Usage: sudo $CRUSOE/bootstrap/enter-chroot <target-root-device>" >&2
+  exit 2
+fi
+
+target_root=$1
+
 if (( EUID != 0 )); then
-  echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot" >&2
+  echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot $target_root" >&2
   exit 1
 fi
 
@@ -34,6 +41,19 @@ for dir in dev proc sys run bootstrap/sources bootstrap/inchroot; do
     exit 1
   fi
 done
+
+if [[ ! -b "$target_root" ]]; then
+  echo "enter-chroot: target root is not a block device: $target_root" >&2
+  exit 1
+fi
+if [[ ! -d "$CHROOT/mnt" ]]; then
+  echo "enter-chroot: missing mount point $CHROOT/mnt; run ./bootstrap/build first" >&2
+  exit 1
+fi
+if mountpoint -q "$CHROOT/mnt"; then
+  echo "enter-chroot: target mount point is already in use: $CHROOT/mnt" >&2
+  exit 1
+fi
 
 mounts=()
 
@@ -71,6 +91,9 @@ mounts+=("$CHROOT/bootstrap/sources")
 
 mount --bind "$CRUSOE/bootstrap/inchroot" "$CHROOT/bootstrap/inchroot"
 mounts+=("$CHROOT/bootstrap/inchroot")
+
+mount "$target_root" "$CHROOT/mnt"
+mounts+=("$CHROOT/mnt")
 
 env -i \
   HOME=/ \
