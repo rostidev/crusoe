@@ -8,15 +8,25 @@ PATH=$host_path
 unset LD_LIBRARY_PATH
 export PATH
 
+format_root=false
+if [[ "${1:-}" == --format ]]; then
+  format_root=true
+  shift
+fi
+
 if (($# != 1)); then
-  echo "Usage: sudo $CRUSOE/bootstrap/enter-chroot <target-root-device>" >&2
+  echo "Usage: sudo $CRUSOE/bootstrap/enter-chroot [--format] <target-root-partition>" >&2
   exit 2
 fi
 
 target_root=$1
 
 if (( EUID != 0 )); then
-  echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot $target_root" >&2
+  if [[ "$format_root" == true ]]; then
+    echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot --format $target_root" >&2
+  else
+    echo "enter-chroot: run with sudo: sudo $CRUSOE/bootstrap/enter-chroot $target_root" >&2
+  fi
   exit 1
 fi
 
@@ -53,6 +63,19 @@ fi
 if mountpoint -q "$CHROOT/mnt"; then
   echo "enter-chroot: target mount point is already in use: $CHROOT/mnt" >&2
   exit 1
+fi
+
+if [[ "$format_root" == true ]]; then
+  if ! device_type=$(lsblk -no TYPE "$target_root"); then
+    echo "enter-chroot: failed to identify target partition: $target_root" >&2
+    exit 1
+  fi
+  if [[ "$device_type" != part ]]; then
+    echo "enter-chroot: --format requires a partition: $target_root" >&2
+    exit 1
+  fi
+
+  mkfs.ext4 -F -L CRUSOE_ROOT "$target_root"
 fi
 
 mounts=()

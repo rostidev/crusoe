@@ -12,6 +12,8 @@ From the project directory, pass the target root partition to `enter-chroot`:
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
+To format the root partition as ext4 with label `CRUSOE_ROOT` before mounting it, run `sudo ./bootstrap/enter-chroot --format /dev/vdb2` instead. This erases the partition's existing contents; without `--format`, the existing filesystem is mounted as-is.
+
 The script mounts that partition at `/mnt` inside the chroot. It also makes the source cache available at `/bootstrap/sources` and these scripts available at `/bootstrap/inchroot`. The mounts are removed when you exit the shell.
 
 Build programs for their usual paths, such as `/usr` and `/etc`, then install them under the target root with `DESTDIR=/mnt` when the software supports it:
@@ -93,7 +95,15 @@ DNF, createrepo_c, and GnuPG/RPM signing support will be useful when the first R
 
 ## Installing the target system
 
-A separate in-chroot skeleton step is planned to create the target system's base directories and mount points under `/mnt`. It is distinct from `bootstrap/chroot/skeleton`, which creates the builder chroot at `var/chroot`. Run the target skeleton after entering the chroot and before installing software. It will create the general filesystem layout; package installation can create package-specific directories. It will not mount the target disk or virtual filesystems.
+Run the in-chroot build script from the entered chroot:
+
+```bash
+/bootstrap/inchroot/build
+```
+
+The build script runs the target skeleton first. The skeleton creates the target's base directories and mount points under `/mnt`. This is separate from `bootstrap/chroot/skeleton`, which creates the builder chroot at `var/chroot`. It uses a classic split layout: `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` are separate directories; `/lib64` and `/usr/lib64` are separate as well. It also provides the `/var/run` and `/var/lock` compatibility links used with `/run`. Future in-chroot install scripts will be added to `build` in dependency order.
+
+The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 
 The target also needs `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. Install the kernel under `/mnt/boot`, then install GRUB's BIOS boot code to `/dev/vdb` with its files under the target's `/boot`.
 

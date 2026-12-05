@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+target_root=/mnt
+
+make_dirs() {
+  local mode="$1"
+  shift
+
+  local dir
+  for dir in "$@"; do
+    mkdir -p "$target_root/$dir"
+    chmod "$mode" "$target_root/$dir"
+  done
+}
+
+# Base directories and mount points for the installed system.
+make_dirs 0755 \
+  bin boot dev etc home lib lib64 media mnt opt proc root run sbin srv sys tmp usr var \
+  usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/local usr/sbin usr/share \
+  var/cache var/lib var/log var/spool var/tmp
+
+# Compatibility paths for runtime data.
+ln -sfnT ../run "$target_root/var/run"
+ln -sfnT ../run/lock "$target_root/var/lock"
+
+chmod 0700 "$target_root/root"
+chmod 1777 "$target_root/tmp" "$target_root/var/tmp"

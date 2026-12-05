@@ -29,9 +29,17 @@ Pass the target root partition to `enter-chroot`. For the current test disk:
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
+To create a fresh ext4 filesystem labeled `CRUSOE_ROOT` before entering, add `--format`:
+
+```bash
+sudo ./bootstrap/enter-chroot --format /dev/vdb2
+```
+
+This erases the existing contents of that partition. The option accepts a partition, not a whole disk. Without `--format`, the script mounts the existing filesystem without changing it.
+
 The script mounts the target root at `/mnt` inside the chroot. It also makes the host's `/dev`, `/proc`, and `/sys` available, creates a temporary `/run`, and mounts the source cache and `bootstrap/inchroot` scripts at `/bootstrap/sources` and `/bootstrap/inchroot`. These mounts are removed when you exit the chroot.
 
-The target partition must already have a filesystem. The current test layout uses ext4 for the root partition. The separate BIOS boot partition is not mounted; GRUB will use it when installed to the target disk.
+The current test layout uses ext4 for the root partition. The separate BIOS boot partition is not mounted; GRUB will use it when installed to the target disk.
 
 ## Build files
 
