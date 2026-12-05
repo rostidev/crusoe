@@ -1,27 +1,25 @@
 # Crusoe bootstrap
 
-The bootstrap scripts build a cross-compiler and the first Crusoe userspace tools. They prepare the chroot used to build Crusoe's first bootable system. The chroot is a build environment, not a bootable system.
+The bootstrap prepares a temporary builder chroot, then uses it to build Crusoe's first bootable system. The builder and the bootable target are separate environments: the builder lives in `var/chroot`, and the target root is mounted at `/mnt` while it is being built.
 
-## Build the bootstrap environment
+## Build the initial builder chroot
 
-Run the build from the project directory on an x86_64 Linux host:
+Run this on the Fedora host:
 
 ```bash
 ./bootstrap/build
 ```
 
-The build has two stages:
+This creates two directories:
 
-1. **`prechroot/`** builds host-side tools and the Crusoe cross-compiler: Zstandard, Binutils, GCC, Linux userspace headers, and glibc.
-2. **`chroot/`** uses that compiler to install a small set of Crusoe tools and libraries into `var/chroot`.
+- `var/cross` holds a cross-compiler. It runs on Fedora and produces programs for Crusoe.
+- `var/chroot` is the initial builder environment. The scripts in `bootstrap/chroot/` use the cross-compiler to install its first set of tools.
 
-The current chroot set includes Linux userspace headers, glibc, Bash, Coreutils, Sed, PCRE2, Grep, Gawk, Findutils, Diffutils, Patch, Gzip, XZ Utils, Zstandard, Tar, Binutils, GCC, GNU Make, and Rsync. Rsync is needed by the kernel's `headers_install` target when building the first target system. The exact versions and build options are listed in the scripts under `bootstrap/chroot/`.
+The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, and `rsync`. The kernel header install step uses `rsync` from the builder. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
 
-`var/chroot` is separate from the cross-compiler's sysroot. It contains the tools needed to continue building from inside the chroot, but is not yet a complete system.
+Each run of `./bootstrap/build` removes and recreates `var/cross` and `var/chroot`. Exit the builder chroot before starting another host build.
 
-Each full build recreates `var/cross` and `var/chroot`. Exit `enter-chroot` before starting another build so its mounts are cleaned up first.
-
-## Enter the chroot
+## Enter the builder chroot
 
 Pass the target root partition to `enter-chroot`. For the current test disk:
 
@@ -29,21 +27,42 @@ Pass the target root partition to `enter-chroot`. For the current test disk:
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
-To create a fresh ext4 filesystem labeled `CRUSOE_ROOT` before entering, add `--format`:
+To erase that partition and create a fresh ext4 filesystem labeled `CRUSOE_ROOT`, add `--format`:
 
 ```bash
 sudo ./bootstrap/enter-chroot --format /dev/vdb2
 ```
 
-This erases the existing contents of that partition. The option accepts a partition, not a whole disk. Without `--format`, the script mounts the existing filesystem without changing it.
+Without `--format`, the existing filesystem is mounted as-is.
 
-The script mounts the target root at `/mnt` inside the chroot. It also makes the host's `/dev`, `/proc`, and `/sys` available, creates a temporary `/run`, and mounts the source cache, `bootstrap/versions`, and `bootstrap/inchroot` scripts at `/bootstrap/sources`, `/bootstrap/versions`, and `/bootstrap/inchroot`. These mounts are removed when you exit the chroot.
+Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chroot` also mounts the target partition at `/mnt` and provides these paths:
 
-The current test layout uses ext4 for the root partition. The separate BIOS boot partition is not mounted; GRUB will use it when installed to the target disk.
+| Path inside the chroot | What it provides |
+| --- | --- |
+| `/dev`, `/proc`, `/sys` | Host device and kernel interfaces needed by programs in the chroot |
+| `/run` | Temporary runtime files for the chroot session |
+| `/bootstrap/sources` | The project's cached source archives and patches |
+| `/bootstrap/versions` | The project's version and checksum list |
+| `/bootstrap/inchroot` | Scripts for rebuilding and extending the builder |
+| `/bootstrap/bootable` | Scripts for building the system under `/mnt` |
+| `/mnt` | The target root filesystem |
+
+These mounts are removed when you exit the chroot.
+
+## Build order inside the chroot
+
+The planned order is:
+
+1. Run `/bootstrap/inchroot/build` to rebuild the initial tools inside the builder and add the extra tools needed to build the target. This script is not implemented yet.
+2. Run `/bootstrap/bootable/build` to create the target's directory structure and install Linux userspace headers. More target packages will be added to this script in dependency order.
+
+The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target.
+
+The separate BIOS boot partition on `/dev/vdb1` is not mounted. The current plan is to install GRUB to `/dev/vdb` and select Fedora or Crusoe in the firmware boot menu.
 
 ## Build files
 
 - `var/cache` stores downloaded source archives and patches.
-- `var/cross` stores the host-side cross-compiler and its Crusoe sysroot.
-- `var/chroot` is the filesystem tree used as the build chroot.
-- `var/work` holds source and build files while a step runs. Successful steps remove their work directory; failed steps leave it for inspection. Set `CRUSOE_WORK` to choose a work directory.
+- `var/cross` stores the host-side cross-compiler and the Crusoe sysroot: the headers and libraries it uses when building Crusoe programs.
+- `var/chroot` is the builder filesystem used for in-chroot work.
+- `var/work` holds temporary source and build files. Successful steps remove their work directory; failed steps leave it for inspection. Set `CRUSOE_WORK` to choose a work directory.

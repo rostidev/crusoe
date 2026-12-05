@@ -45,12 +45,17 @@ if [[ ! -d "$CRUSOE/bootstrap/inchroot" ]]; then
   exit 1
 fi
 
+if [[ ! -d "$CRUSOE/bootstrap/bootable" ]]; then
+  echo "enter-chroot: missing script directory at $CRUSOE/bootstrap/bootable" >&2
+  exit 1
+fi
+
 if [[ ! -f "$CRUSOE/bootstrap/versions" ]]; then
   echo "enter-chroot: missing version manifest at $CRUSOE/bootstrap/versions" >&2
   exit 1
 fi
 
-for dir in dev proc sys run bootstrap/sources bootstrap/inchroot; do
+for dir in dev proc sys run bootstrap/sources bootstrap/inchroot bootstrap/bootable; do
   if [[ ! -d "$CHROOT/$dir" ]]; then
     echo "enter-chroot: missing mount point $CHROOT/$dir; run ./bootstrap/build first" >&2
     exit 1
@@ -124,6 +129,9 @@ mounts+=("$CHROOT/bootstrap/sources")
 
 mount --bind "$CRUSOE/bootstrap/inchroot" "$CHROOT/bootstrap/inchroot"
 mounts+=("$CHROOT/bootstrap/inchroot")
+
+mount --bind "$CRUSOE/bootstrap/bootable" "$CHROOT/bootstrap/bootable"
+mounts+=("$CHROOT/bootstrap/bootable")
 
 mount --bind "$CRUSOE/bootstrap/versions" "$CHROOT/bootstrap/versions"
 mounts+=("$CHROOT/bootstrap/versions")

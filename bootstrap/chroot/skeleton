@@ -23,6 +23,6 @@ chmod 0755 "$CHROOT"
 make_dirs 0755 \
   bin dev etc lib lib64 mnt proc run sbin sys var \
   usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share \
-  bootstrap bootstrap/inchroot bootstrap/sources
+  bootstrap bootstrap/bootable bootstrap/inchroot bootstrap/sources
 
 touch "$CHROOT/bootstrap/versions"
