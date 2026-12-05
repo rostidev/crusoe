@@ -45,12 +45,22 @@ if [[ ! -d "$CRUSOE/bootstrap/inchroot" ]]; then
   exit 1
 fi
 
+if [[ ! -f "$CRUSOE/bootstrap/versions" ]]; then
+  echo "enter-chroot: missing version manifest at $CRUSOE/bootstrap/versions" >&2
+  exit 1
+fi
+
 for dir in dev proc sys run bootstrap/sources bootstrap/inchroot; do
   if [[ ! -d "$CHROOT/$dir" ]]; then
     echo "enter-chroot: missing mount point $CHROOT/$dir; run ./bootstrap/build first" >&2
     exit 1
   fi
 done
+
+if [[ ! -f "$CHROOT/bootstrap/versions" ]]; then
+  echo "enter-chroot: missing version manifest mount point at $CHROOT/bootstrap/versions; run ./bootstrap/build first" >&2
+  exit 1
+fi
 
 if [[ ! -b "$target_root" ]]; then
   echo "enter-chroot: target root is not a block device: $target_root" >&2
@@ -114,6 +124,9 @@ mounts+=("$CHROOT/bootstrap/sources")
 
 mount --bind "$CRUSOE/bootstrap/inchroot" "$CHROOT/bootstrap/inchroot"
 mounts+=("$CHROOT/bootstrap/inchroot")
+
+mount --bind "$CRUSOE/bootstrap/versions" "$CHROOT/bootstrap/versions"
+mounts+=("$CHROOT/bootstrap/versions")
 
 mount "$target_root" "$CHROOT/mnt"
 mounts+=("$CHROOT/mnt")

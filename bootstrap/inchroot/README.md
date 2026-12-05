@@ -14,7 +14,7 @@ sudo ./bootstrap/enter-chroot /dev/vdb2
 
 To format the root partition as ext4 with label `CRUSOE_ROOT` before mounting it, run `sudo ./bootstrap/enter-chroot --format /dev/vdb2` instead. This erases the partition's existing contents; without `--format`, the existing filesystem is mounted as-is.
 
-The script mounts that partition at `/mnt` inside the chroot. It also makes the source cache available at `/bootstrap/sources` and these scripts available at `/bootstrap/inchroot`. The mounts are removed when you exit the shell.
+The script mounts that partition at `/mnt` inside the chroot. It also makes the source cache available at `/bootstrap/sources`, the version manifest at `/bootstrap/versions`, and these scripts at `/bootstrap/inchroot`. The mounts are removed when you exit the shell.
 
 Build programs for their usual paths, such as `/usr` and `/etc`, then install them under the target root with `DESTDIR=/mnt` when the software supports it:
 
@@ -47,7 +47,7 @@ The target needs native versions of these tools so it can build software and RPM
 - **Basic commands:** Bash, Coreutils, Sed, Grep, Gawk, Findutils, and Diffutils
 - **Working with source:** Patch, Tar, Gzip, XZ Utils, Zstandard, and PCRE2 for Grep's `-P` support
 - **C library:** glibc and its runtime libraries
-- **Linux userspace headers:** exported from the kernel source with `headers_install`; these are used to build userspace programs and are installed separately from the kernel image and modules
+- **Linux userspace headers:** exported from the kernel source with `headers_install`; these are used to build userspace programs and are installed separately from the kernel image and modules. The kernel's install target uses Rsync from the builder chroot; Rsync is not installed on the target system.
 - **System inspection:** procps-ng
 
 Most of the compiler, libraries, and commands are already available in `var/chroot` as bootstrap tools. The current chroot build does not include procps-ng. The in-chroot scripts will build native copies and install them on the target disk.
@@ -101,7 +101,7 @@ Run the in-chroot build script from the entered chroot:
 /bootstrap/inchroot/build
 ```
 
-The build script runs the target skeleton first. The skeleton creates the target's base directories and mount points under `/mnt`. This is separate from `bootstrap/chroot/skeleton`, which creates the builder chroot at `var/chroot`. It uses a classic split layout: `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` are separate directories; `/lib64` and `/usr/lib64` are separate as well. It also provides the `/var/run` and `/var/lock` compatibility links used with `/run`. Future in-chroot install scripts will be added to `build` in dependency order.
+The build script runs the target skeleton first, then installs Linux userspace headers from the cached kernel source archive. The skeleton creates the target's base directories and mount points under `/mnt`. This is separate from `bootstrap/chroot/skeleton`, which creates the builder chroot at `var/chroot`. It uses a classic split layout: `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` are separate directories; `/lib64` and `/usr/lib64` are separate as well. It also provides the `/var/run` and `/var/lock` compatibility links used with `/run`. The headers are installed under `/mnt/usr/include`. Future in-chroot install scripts will be added to `build` in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 

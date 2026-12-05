@@ -91,6 +91,11 @@ export MAKE_VERSION=4.4.1
 export MAKE_SUFFIX=tar.gz
 export MAKE_SHA256=dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
 
+# --- Rsync ---
+export RSYNC_VERSION=3.5.2
+export RSYNC_SUFFIX=tar.gz
+export RSYNC_SHA256=a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8
+
 # --- Linux kernel ---
 export LINUX_SERIES=7.x
 export LINUX_VERSION=7.3.7

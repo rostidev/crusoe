@@ -15,7 +15,7 @@ The build has two stages:
 1. **`prechroot/`** builds host-side tools and the Crusoe cross-compiler: Zstandard, Binutils, GCC, Linux userspace headers, and glibc.
 2. **`chroot/`** uses that compiler to install a small set of Crusoe tools and libraries into `var/chroot`.
 
-The current chroot set includes Linux userspace headers, glibc, Bash, Coreutils, Sed, PCRE2, Grep, Gawk, Findutils, Diffutils, Patch, Gzip, XZ Utils, Zstandard, Tar, Binutils, GCC, and GNU Make. The exact versions and build options are listed in the scripts under `bootstrap/chroot/`.
+The current chroot set includes Linux userspace headers, glibc, Bash, Coreutils, Sed, PCRE2, Grep, Gawk, Findutils, Diffutils, Patch, Gzip, XZ Utils, Zstandard, Tar, Binutils, GCC, GNU Make, and Rsync. Rsync is needed by the kernel's `headers_install` target when building the first target system. The exact versions and build options are listed in the scripts under `bootstrap/chroot/`.
 
 `var/chroot` is separate from the cross-compiler's sysroot. It contains the tools needed to continue building from inside the chroot, but is not yet a complete system.
 
@@ -37,7 +37,7 @@ sudo ./bootstrap/enter-chroot --format /dev/vdb2
 
 This erases the existing contents of that partition. The option accepts a partition, not a whole disk. Without `--format`, the script mounts the existing filesystem without changing it.
 
-The script mounts the target root at `/mnt` inside the chroot. It also makes the host's `/dev`, `/proc`, and `/sys` available, creates a temporary `/run`, and mounts the source cache and `bootstrap/inchroot` scripts at `/bootstrap/sources` and `/bootstrap/inchroot`. These mounts are removed when you exit the chroot.
+The script mounts the target root at `/mnt` inside the chroot. It also makes the host's `/dev`, `/proc`, and `/sys` available, creates a temporary `/run`, and mounts the source cache, `bootstrap/versions`, and `bootstrap/inchroot` scripts at `/bootstrap/sources`, `/bootstrap/versions`, and `/bootstrap/inchroot`. These mounts are removed when you exit the chroot.
 
 The current test layout uses ext4 for the root partition. The separate BIOS boot partition is not mounted; GRUB will use it when installed to the target disk.
 

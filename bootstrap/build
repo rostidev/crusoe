@@ -63,3 +63,4 @@ trap cleanup_work EXIT
 ./chroot/binutils
 ./chroot/gcc
 ./chroot/make
+./chroot/rsync

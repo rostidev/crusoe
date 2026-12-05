@@ -5,3 +5,6 @@ cd "$(dirname "$0")"
 
 # Prepare the target filesystem before installing its software.
 ./skeleton
+
+# Install the Linux userspace headers needed to build target software.
+./headers

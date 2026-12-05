@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://download.samba.org/pub/rsync/src/rsync-$RSYNC_VERSION.$RSYNC_SUFFIX" \
+  "$RSYNC_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-rsync"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="rsync-$RSYNC_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/config.guess")
+
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --disable-openssl \
+  --disable-xxhash \
+  --disable-lz4 \
+  --disable-idn
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

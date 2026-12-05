@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+
+tarball="/bootstrap/sources/linux-$LINUX_VERSION.$LINUX_SUFFIX"
+if [[ ! -f "$tarball" ]]; then
+  echo "headers: missing Linux source archive at $tarball; run ./bootstrap/build first" >&2
+  exit 1
+fi
+
+work="/tmp/linux-headers-$LINUX_VERSION"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+make -C "$work/linux-$LINUX_VERSION" \
+  headers_install \
+  ARCH=x86 \
+  INSTALL_HDR_PATH=/mnt/usr
+
+rm -rf "$work"
