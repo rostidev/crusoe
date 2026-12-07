@@ -64,5 +64,11 @@ The separate BIOS boot partition on `/dev/vdb1` is not mounted. The current plan
 
 - `var/cache` stores downloaded source archives and patches.
 - `var/cross` stores the host-side cross-compiler and the Crusoe sysroot: the headers and libraries it uses when building Crusoe programs.
-- `var/chroot` is the builder filesystem used for in-chroot work.
-- `var/work` holds temporary source and build files. Successful steps remove their work directory; failed steps leave it for inspection. Set `CRUSOE_WORK` to choose a work directory.
+- `var/chroot` is the builder filesystem used for in-chroot work. Its `/tmp`
+  is writable by all users and has the sticky bit set for temporary build
+  files.
+- `var/work` holds temporary source and build files. `bootstrap/build` creates
+  a fresh `run-N` directory here. It removes the directory after a successful
+  build and leaves it in place if a step fails. The full build does not accept
+  a caller-selected work-directory base. A step script run directly uses
+  `var/work` by default and leaves its work files in place.
