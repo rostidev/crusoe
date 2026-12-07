@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/sed/sed-$SED_VERSION.$SED_SUFFIX" \
-  "$SED_SHA256")
+  "https://ftp.gnu.org/gnu/sed/sed-$CRUSOE_SED_VERSION.$CRUSOE_SED_SUFFIX" \
+  "$CRUSOE_SED_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-sed"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="sed-$SED_VERSION"
+src="sed-$CRUSOE_SED_VERSION"
 mkdir -p build
 cd build
 

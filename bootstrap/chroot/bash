@@ -6,24 +6,24 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION.$BASH_SUFFIX" \
-  "$BASH_SHA256")
+  "https://ftp.gnu.org/gnu/bash/bash-$CRUSOE_BASH_VERSION.$CRUSOE_BASH_SUFFIX" \
+  "$CRUSOE_BASH_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-bash"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="bash-$BASH_VERSION"
-patch_base_version=${BASH_VERSION//./}
-patch_count=${#BASH_PATCH_SHA256[@]}
+src="bash-$CRUSOE_BASH_VERSION"
+patch_base_version=${CRUSOE_BASH_VERSION//./}
+patch_count=${#CRUSOE_BASH_PATCH_SHA256[@]}
 
 for ((patch_number = 1; patch_number <= patch_count; patch_number++)); do
   printf -v patch_name 'bash%s-%03d' "$patch_base_version" "$patch_number"
   patch_index=$((patch_number - 1))
   patch_file=$(fetch \
-    "https://ftp.gnu.org/gnu/bash/bash-$BASH_VERSION-patches/$patch_name" \
-    "${BASH_PATCH_SHA256[$patch_index]}" \
+    "https://ftp.gnu.org/gnu/bash/bash-$CRUSOE_BASH_VERSION-patches/$patch_name" \
+    "${CRUSOE_BASH_PATCH_SHA256[$patch_index]}" \
     "patches/bash")
 
   (cd "$src" && patch --batch -p0 < "$patch_file")

@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://github.com/tukaani-project/xz/releases/download/v$XZ_VERSION/xz-$XZ_VERSION.$XZ_SUFFIX" \
-  "$XZ_SHA256")
+  "https://github.com/tukaani-project/xz/releases/download/v$CRUSOE_XZ_VERSION/xz-$CRUSOE_XZ_VERSION.$CRUSOE_XZ_SUFFIX" \
+  "$CRUSOE_XZ_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-xz"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="xz-$XZ_VERSION"
+src="xz-$CRUSOE_XZ_VERSION"
 mkdir -p build
 cd build
 

@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://download.samba.org/pub/rsync/src/rsync-$RSYNC_VERSION.$RSYNC_SUFFIX" \
-  "$RSYNC_SHA256")
+  "https://download.samba.org/pub/rsync/src/rsync-$CRUSOE_RSYNC_VERSION.$CRUSOE_RSYNC_SUFFIX" \
+  "$CRUSOE_RSYNC_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-rsync"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="rsync-$RSYNC_VERSION"
+src="rsync-$CRUSOE_RSYNC_VERSION"
 mkdir -p build
 cd build
 

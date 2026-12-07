@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/coreutils/coreutils-$COREUTILS_VERSION.$COREUTILS_SUFFIX" \
-  "$COREUTILS_SHA256")
+  "https://ftp.gnu.org/gnu/coreutils/coreutils-$CRUSOE_COREUTILS_VERSION.$CRUSOE_COREUTILS_SUFFIX" \
+  "$CRUSOE_COREUTILS_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-coreutils"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="coreutils-$COREUTILS_VERSION"
+src="coreutils-$CRUSOE_COREUTILS_VERSION"
 mkdir -p build
 cd build
 

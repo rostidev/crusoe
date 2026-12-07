@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/patch/patch-$PATCH_VERSION.$PATCH_SUFFIX" \
-  "$PATCH_SHA256")
+  "https://ftp.gnu.org/gnu/patch/patch-$CRUSOE_PATCH_VERSION.$CRUSOE_PATCH_SUFFIX" \
+  "$CRUSOE_PATCH_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-patch"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="patch-$PATCH_VERSION"
+src="patch-$CRUSOE_PATCH_VERSION"
 mkdir -p build
 cd build
 

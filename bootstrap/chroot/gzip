@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/gzip/gzip-$GZIP_VERSION.$GZIP_SUFFIX" \
-  "$GZIP_SHA256")
+  "https://ftp.gnu.org/gnu/gzip/gzip-$CRUSOE_GZIP_VERSION.$CRUSOE_GZIP_SUFFIX" \
+  "$CRUSOE_GZIP_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-gzip"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="gzip-$GZIP_VERSION"
+src="gzip-$CRUSOE_GZIP_VERSION"
 mkdir -p build
 cd build
 

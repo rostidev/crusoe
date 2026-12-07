@@ -6,8 +6,8 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://cdn.kernel.org/pub/linux/kernel/v${LINUX_SERIES}/linux-$LINUX_VERSION.$LINUX_SUFFIX" \
-  "$LINUX_SHA256")
+  "https://cdn.kernel.org/pub/linux/kernel/v${CRUSOE_LINUX_SERIES}/linux-$CRUSOE_LINUX_VERSION.$CRUSOE_LINUX_SUFFIX" \
+  "$CRUSOE_LINUX_SHA256")
 
 work_root="${CRUSOE_WORK:-$CRUSOE/var/work}"
 work="$work_root/headers"
@@ -17,7 +17,7 @@ tar xf "$tarball"
 
 sysroot=$(get_target_sysroot)
 
-make -C "linux-$LINUX_VERSION" \
+make -C "linux-$CRUSOE_LINUX_VERSION" \
   headers_install \
   ARCH=x86 \
   INSTALL_HDR_PATH="$sysroot/usr"

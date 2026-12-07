@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/make/make-$MAKE_VERSION.$MAKE_SUFFIX" \
-  "$MAKE_SHA256")
+  "https://ftp.gnu.org/gnu/make/make-$CRUSOE_MAKE_VERSION.$CRUSOE_MAKE_SUFFIX" \
+  "$CRUSOE_MAKE_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-make"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="make-$MAKE_VERSION"
+src="make-$CRUSOE_MAKE_VERSION"
 mkdir -p build
 cd build
 

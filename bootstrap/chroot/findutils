@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/findutils/findutils-$FINDUTILS_VERSION.$FINDUTILS_SUFFIX" \
-  "$FINDUTILS_SHA256")
+  "https://ftp.gnu.org/gnu/findutils/findutils-$CRUSOE_FINDUTILS_VERSION.$CRUSOE_FINDUTILS_SUFFIX" \
+  "$CRUSOE_FINDUTILS_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-findutils"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="findutils-$FINDUTILS_VERSION"
+src="findutils-$CRUSOE_FINDUTILS_VERSION"
 mkdir -p build
 cd build
 

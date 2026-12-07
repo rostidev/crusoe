@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/grep/grep-$GREP_VERSION.$GREP_SUFFIX" \
-  "$GREP_SHA256")
+  "https://ftp.gnu.org/gnu/grep/grep-$CRUSOE_GREP_VERSION.$CRUSOE_GREP_SUFFIX" \
+  "$CRUSOE_GREP_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-grep"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="grep-$GREP_VERSION"
+src="grep-$CRUSOE_GREP_VERSION"
 mkdir -p build
 cd build
 

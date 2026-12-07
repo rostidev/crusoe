@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$PCRE2_VERSION/pcre2-$PCRE2_VERSION.$PCRE2_SUFFIX" \
-  "$PCRE2_SHA256")
+  "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$CRUSOE_PCRE2_VERSION/pcre2-$CRUSOE_PCRE2_VERSION.$CRUSOE_PCRE2_SUFFIX" \
+  "$CRUSOE_PCRE2_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-pcre2"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="pcre2-$PCRE2_VERSION"
+src="pcre2-$CRUSOE_PCRE2_VERSION"
 mkdir -p build
 cd build
 

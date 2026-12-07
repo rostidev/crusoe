@@ -6,15 +6,15 @@ source ../common
 source ../versions
 
 tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/diffutils/diffutils-$DIFFUTILS_VERSION.$DIFFUTILS_SUFFIX" \
-  "$DIFFUTILS_SHA256")
+  "https://ftp.gnu.org/gnu/diffutils/diffutils-$CRUSOE_DIFFUTILS_VERSION.$CRUSOE_DIFFUTILS_SUFFIX" \
+  "$CRUSOE_DIFFUTILS_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-diffutils"
 mkdir -p "$work"
 cd "$work"
 tar xf "$tarball"
 
-src="diffutils-$DIFFUTILS_VERSION"
+src="diffutils-$CRUSOE_DIFFUTILS_VERSION"
 mkdir -p build
 cd build
 

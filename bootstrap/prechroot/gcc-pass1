@@ -6,30 +6,30 @@ source ../common
 source ../versions
 
 gcc_tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/gcc/gcc-$GCC_VERSION/gcc-$GCC_VERSION.$GCC_SUFFIX" \
-  "$GCC_SHA256")
+  "https://ftp.gnu.org/gnu/gcc/gcc-$CRUSOE_GCC_VERSION/gcc-$CRUSOE_GCC_VERSION.$CRUSOE_GCC_SUFFIX" \
+  "$CRUSOE_GCC_SHA256")
 gmp_tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/gmp/gmp-$GMP_VERSION.$GMP_SUFFIX" \
-  "$GMP_SHA256")
+  "https://ftp.gnu.org/gnu/gmp/gmp-$CRUSOE_GMP_VERSION.$CRUSOE_GMP_SUFFIX" \
+  "$CRUSOE_GMP_SHA256")
 mpfr_tarball=$(fetch \
-  "https://www.mpfr.org/mpfr-$MPFR_VERSION/mpfr-$MPFR_VERSION.$MPFR_SUFFIX" \
-  "$MPFR_SHA256")
+  "https://www.mpfr.org/mpfr-$CRUSOE_MPFR_VERSION/mpfr-$CRUSOE_MPFR_VERSION.$CRUSOE_MPFR_SUFFIX" \
+  "$CRUSOE_MPFR_SHA256")
 mpc_tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/mpc/mpc-$MPC_VERSION.$MPC_SUFFIX" \
-  "$MPC_SHA256")
+  "https://ftp.gnu.org/gnu/mpc/mpc-$CRUSOE_MPC_VERSION.$CRUSOE_MPC_SUFFIX" \
+  "$CRUSOE_MPC_SHA256")
 isl_tarball=$(fetch \
-  "https://libisl.sourceforge.io/isl-$ISL_VERSION.$ISL_SUFFIX" \
-  "$ISL_SHA256")
+  "https://libisl.sourceforge.io/isl-$CRUSOE_ISL_VERSION.$CRUSOE_ISL_SUFFIX" \
+  "$CRUSOE_ISL_SHA256")
 gettext_tarball=$(fetch \
-  "https://ftp.gnu.org/gnu/gettext/gettext-$GETTEXT_VERSION.$GETTEXT_SUFFIX" \
-  "$GETTEXT_SHA256")
+  "https://ftp.gnu.org/gnu/gettext/gettext-$CRUSOE_GETTEXT_VERSION.$CRUSOE_GETTEXT_SUFFIX" \
+  "$CRUSOE_GETTEXT_SHA256")
 
 work="${CRUSOE_WORK:-$CRUSOE/var/work}/gcc-pass1"
 mkdir -p "$work"
 cd "$work"
 tar xf "$gcc_tarball"
 
-src="gcc-$GCC_VERSION"
+src="gcc-$CRUSOE_GCC_VERSION"
 for dependency in gmp mpfr mpc isl gettext; do
   mkdir -p "$src/$dependency"
 done
@@ -42,7 +42,7 @@ tar xf "$gettext_tarball" -C "$src/gettext" --strip-components=1
 mkdir -p build
 cd build
 
-../gcc-$GCC_VERSION/configure \
+../gcc-$CRUSOE_GCC_VERSION/configure \
   --prefix="$CROSS" \
   --target="$TARGET" \
   --with-sysroot \
