@@ -30,7 +30,7 @@ RANLIB="$TARGET-ranlib" \
   --host="$TARGET" \
   --build="$build_triplet" \
   --with-headers="$CHROOT/usr/include" \
-  --enable-kernel=7.3.7 \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
   --disable-werror \
   --disable-static-c++-link-check
 
