@@ -39,6 +39,8 @@ The plan is to boot in legacy BIOS mode and select the Fedora or Crusoe disk in 
 
 ## What the target system needs
 
+**Crusoe's init system is undecided.** systemd, Dinit, and other maintained options remain under consideration. The choice will affect how boot tasks and services are defined and started.
+
 ### Tools for building software and RPMs
 
 The target needs versions of these tools that run on Crusoe, so it can build software and RPM packages:
@@ -56,7 +58,7 @@ The builder already contains the compiler, libraries, and many common commands. 
 
 - **Linux kernel:** x86_64 support, the target disk and ext4 filesystem drivers, Ethernet support, IPv4, IPv6, and any required modules
 - **Firmware:** files needed by the selected hardware, including some Ethernet adapters
-- **systemd:** system startup, device management, and logs; enable `systemd-networkd` and `systemd-resolved`
+- **Init and service management:** undecided
 - **kmod:** loading kernel modules
 - **e2fsprogs:** tools for checking and maintaining the ext4 filesystem
 - **util-linux:** tools such as `mount`, `blkid`, and `agetty`
@@ -71,12 +73,12 @@ Dracut can create an initramfs if the root disk needs drivers or other setup bef
 For wired networking and remote access:
 
 - Include the Ethernet driver in the kernel or install it as a module, with any required firmware.
-- Use `systemd-networkd` for IPv4 DHCP and automatic IPv6 addressing through router advertisements (SLAAC, or Stateless Address Autoconfiguration). Enable DHCPv6 if the network requires it.
-- Use `systemd-resolved` for DNS and `iproute2` for commands such as `ip`. `ethtool` is useful for diagnostics but is not required to bring up Ethernet.
+- Use network configuration software that supports IPv4 DHCP and automatic IPv6 addressing through router advertisements (SLAAC, or Stateless Address Autoconfiguration). Enable DHCPv6 if the network requires it.
+- Provide DNS resolution, either with a resolver service or by configuring `/etc/resolv.conf`. `iproute2` provides commands such as `ip`; `ethtool` is useful for diagnostics but is not required to bring up Ethernet.
 - Build OpenSSH with its `sshd` server. OpenSSL's `libcrypto` library is required; zlib adds optional SSH compression support.
 - If password authentication will use Pluggable Authentication Modules (PAM), include Linux-PAM and libxcrypt and configure OpenSSH to use PAM.
 
-Create an administrator account and install its public key. Generate SSH host keys for the target system, and enable the network and SSH services.
+Create an administrator account and install its public key. Generate SSH host keys for the target system, and configure the system to start networking and `sshd` at boot.
 
 ### RPM build environment
 
@@ -111,6 +113,6 @@ The target also needs `/etc/fstab`, a hostname and OS-release data, wired-networ
 
 - [Linux userspace headers](https://docs.kernel.org/kbuild/headers_install.html)
 - [Linux kernel build requirements](https://docs.kernel.org/process/changes.html)
-- [systemd network configuration](https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html)
+- [systemd-networkd configuration (example)](https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html)
 - [OpenSSH server manual](https://man.openbsd.org/sshd.8)
 - [RPM spec files and `BuildRequires`](https://rpm.org/docs/latest/manual/spec.html)
