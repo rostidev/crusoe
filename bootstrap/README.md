@@ -58,6 +58,12 @@ The planned order is:
 
 The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target.
 
+## Build environment
+
+The bootstrap scripts start with a controlled build environment. They clear inherited compiler and linker settings, `make` flags, `pkg-config` settings, and install-directory overrides such as `DESTDIR`. This keeps settings from the shell that started the build from silently changing how packages are built or where they install.
+
+They also set their own `PATH`: bootstrap tools in `var/cross/bin` come first, followed by the host's standard system directories. The shell's original `PATH` is not used. `LD_LIBRARY_PATH` points to `var/cross/lib64` so bootstrap tools can find their libraries. When a package needs special build settings, its script supplies them directly.
+
 The separate BIOS boot partition on `/dev/vdb1` is not mounted. The current plan is to install GRUB to `/dev/vdb` and select Fedora or Crusoe in the firmware boot menu.
 
 ## Build files
