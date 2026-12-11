@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+
+install -m 0644 files/inputrc "$CHROOT/etc/inputrc"

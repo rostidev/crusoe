@@ -17,6 +17,8 @@ This creates two directories:
 
 The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Curl uses wolfSSL for HTTPS. The kernel header install step uses `rsync` from the builder. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
 
+The builder also installs a Crusoe Readline configuration. Delete removes the character under the cursor, and the up and down arrows search command history.
+
 The wolfSSL source archive does not include a generated `configure` script. Its `autogen.sh` creates one during the build, so install Autoconf, Automake, and Libtool on Fedora:
 
 ```bash

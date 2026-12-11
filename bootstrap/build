@@ -49,6 +49,7 @@ trap cleanup_work EXIT
 ./chroot/headers
 ./chroot/glibc
 ./chroot/bash
+./chroot/inputrc
 ./chroot/coreutils
 ./chroot/sed
 ./chroot/pcre2
