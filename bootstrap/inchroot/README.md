@@ -21,6 +21,8 @@ The planned entry point is `/bootstrap/inchroot/build`, but that script has not 
 
 The source cache is available at `/bootstrap/sources`, and the shared version list is at `/bootstrap/versions`.
 
+The builder's `/usr/bin/curl` uses wolfSSL for HTTPS. On entry, `enter-chroot` copies the host's DNS settings and CA bundle into the builder. The planned in-chroot scripts can then use curl to download sources without leaving the chroot. Save downloads in `/bootstrap/sources` so later builder and target builds can use them.
+
 ## After a full rebuild
 
 Every run of `./bootstrap/build` recreates the initial builder and cross-compiler. Enter the new builder and repeat this preparation stage before building the target.

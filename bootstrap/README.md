@@ -15,7 +15,13 @@ This creates two directories:
 - `var/cross` holds a cross-compiler. It runs on Fedora and produces programs for Crusoe.
 - `var/chroot` is the initial builder environment. The scripts in `bootstrap/chroot/` use the cross-compiler to install its first set of tools.
 
-The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, and `rsync`. The kernel header install step uses `rsync` from the builder. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
+The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Curl uses wolfSSL for HTTPS. The kernel header install step uses `rsync` from the builder. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
+
+The wolfSSL source archive does not include a generated `configure` script. Its `autogen.sh` creates one during the build, so install Autoconf, Automake, and Libtool on Fedora:
+
+```bash
+sudo dnf install autoconf automake libtool
+```
 
 Each run of `./bootstrap/build` removes and recreates `var/cross` and `var/chroot`. Exit the builder chroot before starting another host build.
 
@@ -47,7 +53,7 @@ Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chro
 | `/bootstrap/bootable` | Scripts for building the system under `/mnt` |
 | `/mnt` | The target root filesystem |
 
-These mounts are removed when you exit the chroot.
+On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` and its CA bundle to `/etc/ssl/cert.pem`. Curl uses these files to resolve download hosts and verify HTTPS certificates. They remain in the builder after exit and are refreshed the next time you enter; the listed mounts are removed when you exit.
 
 ## Build order inside the chroot
 
@@ -56,7 +62,7 @@ The planned order is:
 1. Run `/bootstrap/inchroot/build` to rebuild the initial tools inside the builder and add the extra tools needed to build the target. This script is not implemented yet.
 2. Run `/bootstrap/bootable/build` to create the target's directory structure and install Linux userspace headers. More target packages will be added to this script in dependency order.
 
-The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target.
+The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads in the planned `inchroot` stage; the target will need its own curl installation if it is to download sources after booting.
 
 ## Build environment
 

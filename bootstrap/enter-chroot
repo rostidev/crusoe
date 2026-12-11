@@ -67,6 +67,31 @@ if [[ ! -f "$CHROOT/bootstrap/versions" ]]; then
   exit 1
 fi
 
+if [[ ! -f /etc/resolv.conf || ! -r /etc/resolv.conf ]]; then
+  echo "enter-chroot: host resolver configuration is not a readable file: /etc/resolv.conf" >&2
+  exit 1
+fi
+
+host_ca_bundle=
+for candidate in \
+  /etc/pki/tls/certs/ca-bundle.crt \
+  /etc/ssl/certs/ca-bundle.crt \
+  /etc/ssl/certs/ca-certificates.crt \
+  /etc/ssl/cert.pem; do
+  if [[ -f "$candidate" && -r "$candidate" ]]; then
+    host_ca_bundle=$candidate
+    break
+  fi
+done
+if [[ -z "$host_ca_bundle" ]]; then
+  echo "enter-chroot: cannot find a readable host CA bundle under /etc/pki or /etc/ssl" >&2
+  exit 1
+fi
+if [[ ! -d "$CHROOT/etc/ssl" ]]; then
+  echo "enter-chroot: missing builder TLS directory at $CHROOT/etc/ssl; run ./bootstrap/build first" >&2
+  exit 1
+fi
+
 if [[ ! -b "$target_root" ]]; then
   echo "enter-chroot: target root is not a block device: $target_root" >&2
   exit 1
@@ -79,6 +104,9 @@ if mountpoint -q "$CHROOT/mnt"; then
   echo "enter-chroot: target mount point is already in use: $CHROOT/mnt" >&2
   exit 1
 fi
+
+install -m 0644 /etc/resolv.conf "$CHROOT/etc/resolv.conf"
+install -m 0644 "$host_ca_bundle" "$CHROOT/etc/ssl/cert.pem"
 
 if [[ "$format_root" == true ]]; then
   if ! device_type=$(lsblk -no TYPE "$target_root"); then

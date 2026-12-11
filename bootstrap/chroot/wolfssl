@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://github.com/wolfSSL/wolfssl/archive/refs/tags/v$CRUSOE_WOLFSSL_VERSION-stable.$CRUSOE_WOLFSSL_SUFFIX" \
+  "$CRUSOE_WOLFSSL_SHA256" \
+  wolfssl)
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-wolfssl"
+mkdir -p "$work/source"
+tar xf "$tarball" -C "$work/source" --strip-components=1
+cd "$work/source"
+
+# This source archive does not include the generated configure script.
+LD_LIBRARY_PATH= ./autogen.sh
+
+# Curl's wolfSSL backend requires the extra OpenSSL-compatible X.509 APIs.
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+./configure \
+  --host="$TARGET" \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --enable-opensslextra \
+  --enable-altcertchains \
+  --disable-examples \
+  --disable-crypttests \
+  --disable-benchmark
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"

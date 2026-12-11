@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../common
+source ../versions
+
+tarball=$(fetch \
+  "https://curl.se/download/curl-$CRUSOE_CURL_VERSION.$CRUSOE_CURL_SUFFIX" \
+  "$CRUSOE_CURL_SHA256")
+
+work="${CRUSOE_WORK:-$CRUSOE/var/work}/chroot-curl"
+mkdir -p "$work"
+cd "$work"
+tar xf "$tarball"
+
+src="curl-$CRUSOE_CURL_VERSION"
+mkdir -p build
+cd build
+
+build_triplet=$(sh "../$src/config.guess")
+
+PKG_CONFIG_LIBDIR="$CHROOT/usr/lib64/pkgconfig:$CHROOT/usr/share/pkgconfig" \
+CC="$TARGET-gcc --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --build="$build_triplet" \
+  --host="$TARGET" \
+  --with-sysroot="$CHROOT" \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --with-wolfssl \
+  --with-ca-bundle=/etc/ssl/cert.pem \
+  --without-zlib \
+  --without-zstd \
+  --without-libpsl
+
+make -j"$(nproc)"
+make install DESTDIR="$CHROOT"
