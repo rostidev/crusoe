@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+bootable_only=false
+if [[ "${1:-}" == --bootable && $# -eq 1 ]]; then
+  bootable_only=true
+elif (($# != 0)); then
+  echo "Usage: /bootstrap/build [--bootable]" >&2
+  exit 2
+fi
+
+# inchroot stage
+
+if [[ "$bootable_only" == false ]]; then
+  ./inchroot/headers
+fi
+
+# bootable stage
+
+./bootable/skeleton
+./bootable/headers

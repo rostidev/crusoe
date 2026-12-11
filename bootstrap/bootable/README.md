@@ -97,13 +97,13 @@ DNF, createrepo_c, and GnuPG/RPM signing support will be useful when the first R
 
 ## Installing the target system
 
-The builder-rebuild phase will use `/bootstrap/inchroot/build` when that script is added. The current builder can run the target skeleton and headers step directly. Start the target build with:
+The in-chroot entry point `/bootstrap/build` runs builder rebuild steps before the target steps. To build only the target, skipping the builder rebuild, pass `--bootable`:
 
 ```bash
-/bootstrap/bootable/build
+/bootstrap/build --bootable
 ```
 
-The build script first creates the target's base directories under `/mnt`, then installs Linux userspace headers from the cached kernel source archive. The target keeps separate `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` directories, plus separate `/lib64` and `/usr/lib64` directories. It also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target install scripts will be added in dependency order.
+The target steps first create its base directories under `/mnt`, then install Linux userspace headers from the cached kernel source archive. The target keeps separate `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` directories, plus separate `/lib64` and `/usr/lib64` directories. It also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 

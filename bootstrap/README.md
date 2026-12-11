@@ -49,6 +49,7 @@ Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chro
 | --- | --- |
 | `/dev`, `/proc`, `/sys` | Host device and kernel interfaces needed by programs in the chroot |
 | `/run` | Temporary runtime files for the chroot session |
+| `/bootstrap/build` | Executable entry point for rebuilding the builder and building the target |
 | `/bootstrap/sources` | The project's cached source archives and patches |
 | `/bootstrap/versions` | The project's version and checksum list |
 | `/bootstrap/inchroot` | Scripts for rebuilding and extending the builder |
@@ -59,10 +60,12 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 ## Build order inside the chroot
 
-The planned order is:
+When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build`. This entry point lists and runs the individual build steps in order:
 
-1. Run `/bootstrap/inchroot/build` to rebuild the initial tools inside the builder and add the extra tools needed to build the target. This script is not implemented yet.
-2. Run `/bootstrap/bootable/build` to create the target's directory structure and install Linux userspace headers. More target packages will be added to this script in dependency order.
+- `/bootstrap/inchroot/headers` rebuilds the builder's Linux userspace headers. More builder rebuild and extension steps will be added before the target steps.
+- `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
+
+With no option, `/bootstrap/build` rebuilds the builder's headers, then creates the target skeleton and installs the target's headers. Use `/bootstrap/build --bootable` to skip all builder rebuild steps and run only the target steps.
 
 The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads in the planned `inchroot` stage; the target will need its own curl installation if it is to download sources after booting.
 

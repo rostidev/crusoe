@@ -55,6 +55,11 @@ if [[ ! -f "$CRUSOE/bootstrap/versions" ]]; then
   exit 1
 fi
 
+if [[ ! -f "$CRUSOE/bootstrap/build-inchroot" ]]; then
+  echo "enter-chroot: missing in-chroot build script at $CRUSOE/bootstrap/build-inchroot" >&2
+  exit 1
+fi
+
 for dir in dev proc sys run bootstrap/sources bootstrap/inchroot bootstrap/bootable; do
   if [[ ! -d "$CHROOT/$dir" ]]; then
     echo "enter-chroot: missing mount point $CHROOT/$dir; run ./bootstrap/build first" >&2
@@ -107,6 +112,7 @@ fi
 
 install -m 0644 /etc/resolv.conf "$CHROOT/etc/resolv.conf"
 install -m 0644 "$host_ca_bundle" "$CHROOT/etc/ssl/cert.pem"
+install -m 0755 "$CRUSOE/bootstrap/build-inchroot" "$CHROOT/bootstrap/build"
 
 if [[ "$format_root" == true ]]; then
   if ! device_type=$(lsblk -no TYPE "$target_root"); then

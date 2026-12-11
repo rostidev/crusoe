@@ -27,7 +27,4 @@ make_dirs 0755 \
 
 make_dirs 1777 tmp
 
-touch "$CHROOT/etc/ssl/cert.pem"
-chmod 0644 "$CHROOT/etc/ssl/cert.pem"
-
 touch "$CHROOT/bootstrap/versions"

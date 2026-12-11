@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+
+tarball="/bootstrap/sources/linux-$CRUSOE_LINUX_VERSION.$CRUSOE_LINUX_SUFFIX"
+if [[ ! -f "$tarball" ]]; then
+  echo "headers: missing Linux source archive at $tarball; run the host-side ./bootstrap/build first" >&2
+  exit 1
+fi
+
+work="/tmp/linux-headers-$CRUSOE_LINUX_VERSION"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+make -C "$work/linux-$CRUSOE_LINUX_VERSION" \
+  headers_install \
+  ARCH=x86 \
+  INSTALL_HDR_PATH=/usr
+
+rm -rf "$work"
