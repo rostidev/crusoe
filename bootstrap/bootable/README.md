@@ -6,7 +6,7 @@ Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild
 
 ## Enter the build chroot
 
-From the project directory, pass the target root partition to `enter-chroot`:
+From the project directory, pass the target root partition to `enter-chroot`. `/dev/vdb2` is the current test partition; replace it with the partition you intend to use if different:
 
 ```bash
 sudo ./bootstrap/enter-chroot /dev/vdb2
@@ -75,7 +75,7 @@ For wired networking and remote access:
 - Include the Ethernet driver in the kernel or install it as a module, with any required firmware.
 - Use network configuration software that supports IPv4 DHCP and automatic IPv6 addressing through router advertisements (SLAAC, or Stateless Address Autoconfiguration). Enable DHCPv6 if the network requires it.
 - Provide DNS resolution, either with a resolver service or by configuring `/etc/resolv.conf`. `iproute2` provides commands such as `ip`; `ethtool` is useful for diagnostics but is not required to bring up Ethernet.
-- Build OpenSSH with its `sshd` server. OpenSSL's `libcrypto` library is required; zlib adds optional SSH compression support.
+- Build OpenSSH to provide its `sshd` server. It requires `libcrypto` from a supported implementation; upstream currently lists OpenSSL, LibreSSL, AWS-LC, and BoringSSL. Zlib adds optional SSH compression support.
 - If password authentication will use Pluggable Authentication Modules (PAM), include Linux-PAM and libxcrypt and configure OpenSSH to use PAM.
 
 Create an administrator account and install its public key. Generate SSH host keys for the target system, and configure the system to start networking and `sshd` at boot.
@@ -115,4 +115,5 @@ The target also needs `/etc/fstab`, a hostname and OS-release data, wired-networ
 - [Linux kernel build requirements](https://docs.kernel.org/process/changes.html)
 - [systemd-networkd configuration (example)](https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html)
 - [OpenSSH server manual](https://man.openbsd.org/sshd.8)
+- [Portable OpenSSH installation instructions](https://github.com/openssh/openssh-portable/blob/master/INSTALL)
 - [RPM spec files and `BuildRequires`](https://rpm.org/docs/latest/manual/spec.html)

@@ -1,28 +1,28 @@
 # Prepare the builder chroot
 
-This directory is for scripts that run inside the builder chroot at `var/chroot`. They will rebuild or extend the builder and install into its `/usr`. Scripts in `bootstrap/bootable/` build the separate target under `/mnt`.
+Scripts in this directory run inside the builder chroot at `var/chroot`. They rebuild or extend the builder and install into its `/usr`. Scripts in `bootstrap/bootable/` build the separate target under `/mnt`.
 
 ## What this stage does
 
-`bootstrap/build` creates the initial builder using the Crusoe cross-compiler. The in-chroot stage is being added in dependency order: it rebuilds those tools from source using the builder's own compiler and libraries, then adds the extra tools needed to build the bootable target. Python, Perl, and Texinfo are among the planned additions.
+The host-side `bootstrap/build` creates the initial builder with the Crusoe cross-compiler. In-chroot steps rebuild and extend that builder from source in dependency order, using its own compiler and libraries. They install under the builder's `/usr`; they do not install into the target at `/mnt`.
 
-The initial tools remain available while their replacements are built. The first steps reinstall Linux userspace headers and rebuild Binutils inside the chroot. More rebuild and extension steps will be added in dependency order.
+The initial tools remain available while their replacements are built. The current steps reinstall Linux userspace headers, then rebuild Binutils. Python, Perl, and Texinfo are among the planned additions.
 
 ## Workflow
 
-Build the initial builder on the Fedora host, then enter it:
+From the project directory on the Fedora host, build the initial builder and enter it. `/dev/vdb2` is the current test root partition; substitute your target root partition if it differs.
 
 ```bash
 ./bootstrap/build
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
-The in-chroot entry point `/bootstrap/build` runs the individual build scripts in order. It currently reinstalls the builder's Linux userspace headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. More scripts from this directory will be added before the target scripts in `bootstrap/build-inchroot`. Pass `--bootable` to skip the builder rebuild steps and run only the target steps.
+The in-chroot entry point `/bootstrap/build` runs the builder steps first, then the target steps. It currently reinstalls the builder's Linux userspace headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. Pass `--bootable` to skip the builder steps and run only the target steps. Future builder steps will be listed before the target steps in `bootstrap/build-inchroot`.
 
 The source cache is available at `/bootstrap/sources`, and the shared version list is at `/bootstrap/versions`.
 
-The builder's `/usr/bin/curl` uses wolfSSL for HTTPS. On entry, `enter-chroot` copies the host's DNS settings and CA bundle into the builder. The planned in-chroot scripts can then use curl to download sources without leaving the chroot. Save downloads in `/bootstrap/sources` so later builder and target builds can use them.
+The builder's `/usr/bin/curl` uses wolfSSL for HTTPS. On entry, `enter-chroot` copies the host's DNS settings and CA bundle into the builder. You can use curl to download sources without leaving the chroot; save them in `/bootstrap/sources` so builder and target steps can reuse them.
 
 ## After a full rebuild
 
-Every run of `./bootstrap/build` recreates the initial builder and cross-compiler. Enter the new builder and repeat this preparation stage before building the target.
+Every host-side run of `./bootstrap/build` recreates the initial builder and cross-compiler. Enter the new builder and repeat this preparation stage before building the target.

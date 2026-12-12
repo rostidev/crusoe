@@ -1,6 +1,6 @@
 # Crusoe bootstrap
 
-The bootstrap prepares a temporary builder chroot, then uses it to build Crusoe's first bootable system. The builder and the bootable target are separate environments: the builder lives in `var/chroot`, and the target root is mounted at `/mnt` while it is being built.
+The bootstrap builds a temporary chroot for building software, then uses it to install Crusoe's first bootable system. The builder lives in `var/chroot`; the target root is mounted at `/mnt` while target software is being installed.
 
 ## Build the initial builder chroot
 
@@ -10,14 +10,14 @@ Run this on the Fedora host:
 ./bootstrap/build
 ```
 
-This creates two directories:
+The main outputs are:
 
 - `var/cross` holds a cross-compiler. It runs on Fedora and produces programs for Crusoe.
 - `var/chroot` is the initial builder environment. The scripts in `bootstrap/chroot/` use the cross-compiler to install its first set of tools.
 
-The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Curl uses wolfSSL for HTTPS. The kernel header install step uses `rsync` from the builder. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
+The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Curl uses wolfSSL for HTTPS. The kernel-header install step uses the builder's `rsync`. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
 
-The builder also installs a Crusoe Readline configuration. Delete removes the character under the cursor, and the up and down arrows search command history.
+The builder also installs a Crusoe Readline configuration for Bash: Delete removes the character under the cursor, and the up and down arrows search command history.
 
 The wolfSSL source archive does not include a generated `configure` script. Its `autogen.sh` creates one during the build, so install Autoconf, Automake, and Libtool on Fedora:
 
@@ -25,11 +25,11 @@ The wolfSSL source archive does not include a generated `configure` script. Its 
 sudo dnf install autoconf automake libtool
 ```
 
-Each run of `./bootstrap/build` removes and recreates `var/cross` and `var/chroot`. Exit the builder chroot before starting another host build.
+Each host-side run of `./bootstrap/build` removes and recreates `var/cross` and `var/chroot`. Exit the builder chroot before starting another host build.
 
 ## Enter the builder chroot
 
-Pass the target root partition to `enter-chroot`. For the current test disk:
+The current test root partition is `/dev/vdb2`. Replace it with the root partition you intend to use:
 
 ```bash
 sudo ./bootstrap/enter-chroot /dev/vdb2
@@ -60,22 +60,22 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 ## Build order inside the chroot
 
-When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build`. This entry point lists and runs the individual build steps in order:
+When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build`. That entry point runs these steps in order:
 
 - `/bootstrap/inchroot/headers` reinstalls the builder's Linux userspace headers, and `/bootstrap/inchroot/binutils` rebuilds the builder's Binutils. More builder rebuild and extension steps will be added before the target steps.
 - `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
 
-With no option, `/bootstrap/build` reinstalls the builder's headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. Use `/bootstrap/build --bootable` to skip all builder rebuild steps and run only the target steps.
+By default, `/bootstrap/build` runs the builder steps first, then the target steps. Pass `/bootstrap/build --bootable` to skip the builder steps and run only the target steps.
 
 The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
 
 ## Build environment
 
-The bootstrap scripts start with a controlled build environment. They clear inherited compiler and linker settings, `make` flags, `pkg-config` settings, and install-directory overrides such as `DESTDIR`. This keeps settings from the shell that started the build from silently changing how packages are built or where they install.
+Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, and install-directory overrides such as `DESTDIR`. This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
 
-They also set their own `PATH`: bootstrap tools in `var/cross/bin` come first, followed by the host's standard system directories. The shell's original `PATH` is not used. `LD_LIBRARY_PATH` points to `var/cross/lib64` so bootstrap tools can find their libraries. When a package needs special build settings, its script supplies them directly.
+Those build scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They also set `LD_LIBRARY_PATH` to `var/cross/lib64` so bootstrap tools can find their libraries. Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
 
-The separate BIOS boot partition on `/dev/vdb1` is not mounted. The current plan is to install GRUB to `/dev/vdb` and select Fedora or Crusoe in the firmware boot menu.
+The current disk layout and BIOS boot plan are described in `bootstrap/bootable/README.md`.
 
 ## Build files
 
@@ -84,8 +84,9 @@ The separate BIOS boot partition on `/dev/vdb1` is not mounted. The current plan
 - `var/chroot` is the builder filesystem used for in-chroot work. Its `/tmp`
   is writable by all users and has the sticky bit set for temporary build
   files.
-- `var/work` holds temporary source and build files. `bootstrap/build` creates
-  a fresh `run-N` directory here. It removes the directory after a successful
-  build and leaves it in place if a step fails. The full build does not accept
-  a caller-selected work-directory base. A step script run directly uses
-  `var/work` by default and leaves its work files in place.
+- `var/work` holds temporary files for host-side builds. `bootstrap/build`
+  creates a fresh `run-N` directory here, removes it after a successful build,
+  and leaves it in place if a step fails. The full build does not accept a
+  caller-selected work-directory base. A host-side step run directly uses
+  `var/work` by default and leaves its work files there. In-chroot build steps
+  use `/tmp` inside the builder.
