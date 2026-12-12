@@ -15,6 +15,7 @@ fi
 
 if [[ "$bootable_only" == false ]]; then
   ./inchroot/headers
+  ./inchroot/binutils
 fi
 
 # bootable stage

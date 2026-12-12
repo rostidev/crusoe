@@ -4,9 +4,9 @@ This directory is for scripts that run inside the builder chroot at `var/chroot`
 
 ## What this stage does
 
-`bootstrap/build` creates the initial builder using the Crusoe cross-compiler. The planned in-chroot stage will rebuild those tools from source using the builder's own compiler and libraries, then add the extra tools needed to build the bootable target. The list and order will follow Crusoe's actual build dependencies; Python, Perl, and Texinfo are among the planned additions.
+`bootstrap/build` creates the initial builder using the Crusoe cross-compiler. The in-chroot stage is being added in dependency order: it rebuilds those tools from source using the builder's own compiler and libraries, then adds the extra tools needed to build the bootable target. Python, Perl, and Texinfo are among the planned additions.
 
-The initial tools remain available while their replacements are built. The first rebuild step installs Linux userspace headers into the builder using the tools inside the chroot. More rebuild and extension steps will be added in dependency order.
+The initial tools remain available while their replacements are built. The first steps reinstall Linux userspace headers and rebuild Binutils inside the chroot. More rebuild and extension steps will be added in dependency order.
 
 ## Workflow
 
@@ -17,7 +17,7 @@ Build the initial builder on the Fedora host, then enter it:
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
-The in-chroot entry point `/bootstrap/build` runs the individual build scripts in order. It currently rebuilds the builder's Linux userspace headers, then creates the target skeleton and installs the target's headers. More scripts from this directory will be listed before the target scripts in `bootstrap/build-inchroot`. Pass `--bootable` to skip the builder rebuild steps and run only the target steps.
+The in-chroot entry point `/bootstrap/build` runs the individual build scripts in order. It currently reinstalls the builder's Linux userspace headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. More scripts from this directory will be added before the target scripts in `bootstrap/build-inchroot`. Pass `--bootable` to skip the builder rebuild steps and run only the target steps.
 
 The source cache is available at `/bootstrap/sources`, and the shared version list is at `/bootstrap/versions`.
 

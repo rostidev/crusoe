@@ -62,12 +62,12 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build`. This entry point lists and runs the individual build steps in order:
 
-- `/bootstrap/inchroot/headers` rebuilds the builder's Linux userspace headers. More builder rebuild and extension steps will be added before the target steps.
+- `/bootstrap/inchroot/headers` reinstalls the builder's Linux userspace headers, and `/bootstrap/inchroot/binutils` rebuilds the builder's Binutils. More builder rebuild and extension steps will be added before the target steps.
 - `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
 
-With no option, `/bootstrap/build` rebuilds the builder's headers, then creates the target skeleton and installs the target's headers. Use `/bootstrap/build --bootable` to skip all builder rebuild steps and run only the target steps.
+With no option, `/bootstrap/build` reinstalls the builder's headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. Use `/bootstrap/build --bootable` to skip all builder rebuild steps and run only the target steps.
 
-The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads in the planned `inchroot` stage; the target will need its own curl installation if it is to download sources after booting.
+The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
 
 ## Build environment
 

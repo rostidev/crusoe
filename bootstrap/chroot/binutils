@@ -42,5 +42,6 @@ RANLIB="$TARGET-ranlib" \
   --enable-default-hash-style=gnu \
   --enable-deterministic-archives
 
-make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+# Keep the native tools and linker scripts in the standard /usr locations.
+make tooldir=/usr -j"$(nproc)"
+make tooldir=/usr install DESTDIR="$CHROOT"
