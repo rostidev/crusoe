@@ -42,6 +42,8 @@ tar xf "$gettext_tarball" -C "$src/gettext" --strip-components=1
 mkdir -p build
 cd build
 
+# Use RUNPATH semantics for the private Zstd path added during linking below.
+LDFLAGS="-Wl,--enable-new-dtags" \
 ../gcc-$CRUSOE_GCC_VERSION/configure \
   --prefix="$CROSS" \
   --target="$TARGET" \
@@ -53,5 +55,7 @@ cd build
   --enable-threads=posix \
   --disable-multilib
 
+# Build host tools separately so target libraries don't inherit this path.
+LD_RUN_PATH="$CROSS/lib64" make -j"$(nproc)" all-gcc
 make -j"$(nproc)"
 make install

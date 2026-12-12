@@ -71,9 +71,11 @@ The builder scripts install into the builder's `/usr`. The bootable scripts inst
 
 ## Build environment
 
-Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, and install-directory overrides such as `DESTDIR`. This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
+Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, library-search variables, and install-directory overrides such as `DESTDIR`. This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
 
-Those build scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They also set `LD_LIBRARY_PATH` to `var/cross/lib64` so bootstrap tools can find their libraries. Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
+Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They do not set a process-wide `LD_LIBRARY_PATH`. The bootstrap Binutils and GCC programs that run on Fedora and need Zstd carry a runtime library path (RUNPATH) to `var/cross/lib64`. This lets those tools find Zstd without making unrelated host commands or Crusoe target programs load the bootstrap copy.
+
+Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
 
 The current disk layout and BIOS boot plan are described in `bootstrap/bootable/README.md`.
 

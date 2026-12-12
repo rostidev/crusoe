@@ -16,7 +16,7 @@ tar xf "$tarball" -C "$work/source" --strip-components=1
 cd "$work/source"
 
 # This source archive does not include the generated configure script.
-LD_LIBRARY_PATH= ./autogen.sh
+./autogen.sh
 
 # Curl's wolfSSL backend requires the extra OpenSSL-compatible X.509 APIs.
 CC="$TARGET-gcc --sysroot=$CHROOT" \
