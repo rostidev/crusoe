@@ -28,6 +28,10 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/headers
   ./inchroot/zlib
   ./inchroot/binutils
+  ./inchroot/m4
+  ./inchroot/bison
+  ./inchroot/python
+  ./inchroot/glibc
 fi
 
 # bootable stage

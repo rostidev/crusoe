@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/m4/m4-$CRUSOE_M4_VERSION.$CRUSOE_M4_SUFFIX" \
+  "$CRUSOE_M4_SHA256")
+
+work="/tmp/m4-$CRUSOE_M4_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/m4-$CRUSOE_M4_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --disable-nls
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

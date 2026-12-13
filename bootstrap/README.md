@@ -63,12 +63,12 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`. That entry point runs these steps in order:
 
-- `/bootstrap/inchroot/headers` reinstalls the builder's Linux userspace headers, `/bootstrap/inchroot/zlib` installs zlib, and `/bootstrap/inchroot/binutils` rebuilds Binutils using that zlib. More builder rebuild and extension steps will be added before the target steps.
+- `/bootstrap/inchroot/headers`, `/bootstrap/inchroot/zlib`, and `/bootstrap/inchroot/binutils` prepare the builder's headers and libraries. The next steps install M4 and Bison, build Python, and then rebuild glibc, which requires Bison and Python.
 - `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
 
 By default, `/bootstrap/build` runs both stages: it rebuilds the builder, then builds the target. Pass `--inchroot` to run only the builder rebuild steps, or `--bootable` to run only the target steps. Passing both options is equivalent to running the command with no options.
 
-The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
+The builder scripts install into the builder filesystem. Most files go under `/usr`; glibc also installs its runtime libraries under `/lib64`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
 
 ## Build environment
 

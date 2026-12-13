@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://www.python.org/ftp/python/$CRUSOE_PYTHON_VERSION/Python-$CRUSOE_PYTHON_VERSION.$CRUSOE_PYTHON_SUFFIX" \
+  "$CRUSOE_PYTHON_SHA256")
+
+work="/tmp/python-$CRUSOE_PYTHON_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/Python-$CRUSOE_PYTHON_VERSION"
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+"$src/configure" \
+  --prefix=/usr \
+  --with-platlibdir=lib64 \
+  --disable-test-modules \
+  --with-ensurepip=no
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

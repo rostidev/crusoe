@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/bison/bison-$CRUSOE_BISON_VERSION.$CRUSOE_BISON_SUFFIX" \
+  "$CRUSOE_BISON_SHA256")
+
+work="/tmp/bison-$CRUSOE_BISON_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/bison-$CRUSOE_BISON_VERSION"
+cd "$src"
+
+M4=/usr/bin/m4 ./configure \
+  --prefix=/usr \
+  --disable-nls
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

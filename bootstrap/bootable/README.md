@@ -2,7 +2,7 @@
 
 Scripts in this directory run inside the builder chroot and install Crusoe's first bootable x86_64 system under `/mnt`. That target will later be used to build Crusoe's RPM packages. It is a starting system, not the complete distribution.
 
-Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder under its own `/usr`. Scripts in this directory build the separate target under `/mnt`.
+Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder filesystem. Scripts in this directory build the separate target under `/mnt`.
 
 ## Enter the build chroot
 
