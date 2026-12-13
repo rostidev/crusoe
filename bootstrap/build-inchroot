@@ -3,22 +3,36 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-bootable_only=false
-if [[ "${1:-}" == --bootable && $# -eq 1 ]]; then
-  bootable_only=true
-elif (($# != 0)); then
-  echo "Usage: /bootstrap/build [--bootable]" >&2
-  exit 2
+build_inchroot=true
+build_bootable=true
+
+if (($# != 0)); then
+  build_inchroot=false
+  build_bootable=false
+
+  for argument in "$@"; do
+    case "$argument" in
+      --inchroot) build_inchroot=true ;;
+      --bootable) build_bootable=true ;;
+      *)
+        echo "Usage: /bootstrap/build [--inchroot] [--bootable]" >&2
+        exit 2
+        ;;
+    esac
+  done
 fi
 
 # inchroot stage
 
-if [[ "$bootable_only" == false ]]; then
+if [[ "$build_inchroot" == true ]]; then
   ./inchroot/headers
+  ./inchroot/zlib
   ./inchroot/binutils
 fi
 
 # bootable stage
 
-./bootable/skeleton
-./bootable/headers
+if [[ "$build_bootable" == true ]]; then
+  ./bootable/skeleton
+  ./bootable/headers
+fi

@@ -103,6 +103,8 @@ The in-chroot entry point `/bootstrap/build` runs builder rebuild steps before t
 /bootstrap/build --bootable
 ```
 
+Pass `--inchroot` to run only the builder rebuild steps. Running `/bootstrap/build` with no options, or with both `--inchroot` and `--bootable`, runs both stages.
+
 The target steps first create its base directories under `/mnt`, then install Linux userspace headers from the cached kernel source archive. The target keeps separate `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` directories, plus separate `/lib64` and `/usr/lib64` directories. It also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.

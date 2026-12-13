@@ -6,7 +6,7 @@ Scripts in this directory run inside the builder chroot at `var/chroot`. They re
 
 The host-side `bootstrap/build` creates the initial builder with the Crusoe cross-compiler. In-chroot steps rebuild and extend that builder from source in dependency order, using its own compiler and libraries. They install under the builder's `/usr`; they do not install into the target at `/mnt`.
 
-The initial tools remain available while their replacements are built. The current steps reinstall Linux userspace headers, then rebuild Binutils. Python, Perl, and Texinfo are among the planned additions.
+The initial tools remain available while their replacements are built. The current steps reinstall Linux userspace headers, install zlib for the builder, then rebuild Binutils to use that system zlib. Python, Perl, and Texinfo are among the planned additions.
 
 ## Workflow
 
@@ -17,9 +17,9 @@ From the project directory on the Fedora host, build the initial builder and ent
 sudo ./bootstrap/enter-chroot /dev/vdb2
 ```
 
-The in-chroot entry point `/bootstrap/build` runs the builder steps first, then the target steps. It currently reinstalls the builder's Linux userspace headers and rebuilds Binutils, then creates the target skeleton and installs the target's headers. Pass `--bootable` to skip the builder steps and run only the target steps. Future builder steps will be listed before the target steps in `bootstrap/build-inchroot`.
+The in-chroot entry point `/bootstrap/build` runs the builder steps first, then the target steps. It currently reinstalls the builder's Linux userspace headers, installs zlib, and rebuilds Binutils with zlib from `/usr`; it then creates the target skeleton and installs the target's headers. Pass `--inchroot` to run only the builder rebuild steps, or `--bootable` to run only the target steps. Passing both options, or no options, runs both stages. Future builder steps will be listed before the target steps in `bootstrap/build-inchroot`.
 
-The source cache is available at `/bootstrap/sources`, and the shared version list is at `/bootstrap/versions`.
+The source cache is available at `/bootstrap/sources`, the shared version list is at `/bootstrap/versions`, and the common `fetch()` helper is available at `/bootstrap/fetch`. Host-side scripts use `var/cache`; inside the chroot, that same directory is available at `/bootstrap/sources`. The helper reuses cached archives or downloads and verifies missing ones.
 
 The builder's `/usr/bin/curl` uses wolfSSL for HTTPS. On entry, `enter-chroot` copies the host's DNS settings and CA bundle into the builder. You can use curl to download sources without leaving the chroot; save them in `/bootstrap/sources` so builder and target steps can reuse them.
 

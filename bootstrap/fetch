@@ -1,0 +1,44 @@
+fetch() {
+    local url="$1"     # source archive URL
+    local want="$2"    # expected SHA-256
+    local cache_subdir="${3:-}"
+    local cache_root="${CRUSOE_FETCH_CACHE_ROOT:-}"
+    local cache_dir
+    local file="${url##*/}"
+    local path
+    local got
+
+    if [[ -z "$cache_root" ]]; then
+        echo "fetch: CRUSOE_FETCH_CACHE_ROOT is not set" >&2
+        return 1
+    fi
+
+    cache_dir="$cache_root${cache_subdir:+/$cache_subdir}"
+    path="$cache_dir/$file"
+
+    mkdir -p "$cache_dir"
+    [ -n "$want" ] || { echo "fetch: empty hash for $file" >&2; return 1; }
+
+    if [ -f "$path" ]; then
+        got=$(sha256sum "$path" | cut -d' ' -f1)
+        if [ "$got" = "$want" ]; then
+            echo "cache: $file" >&2
+            printf '%s\n' "$path"
+            return 0
+        fi
+        echo "cache: $file hash mismatch, refetching" >&2
+    fi
+
+    echo "fetch: $url" >&2
+    curl -fL --retry 3 -o "$path.part" "$url"
+
+    got=$(sha256sum "$path.part" | cut -d' ' -f1)
+    if [ "$got" != "$want" ]; then
+        rm -f "$path.part"
+        echo "fetch: HASH MISMATCH for $file" >&2
+        return 1
+    fi
+
+    mv "$path.part" "$path"
+    printf '%s\n' "$path"
+}

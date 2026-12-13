@@ -3,12 +3,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
 
-tarball="/bootstrap/sources/binutils-$CRUSOE_BINUTILS_VERSION.$CRUSOE_BINUTILS_SUFFIX"
-if [[ ! -f "$tarball" ]]; then
-  echo "binutils: missing source archive at $tarball; run the host-side ./bootstrap/build first" >&2
-  exit 1
-fi
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/binutils/binutils-$CRUSOE_BINUTILS_VERSION.$CRUSOE_BINUTILS_SUFFIX" \
+  "$CRUSOE_BINUTILS_SHA256")
 
 work="/tmp/binutils-$CRUSOE_BINUTILS_VERSION"
 rm -rf "$work"
@@ -28,6 +28,7 @@ export ZSTD_LIBS="-L/usr/lib64 -lzstd"
 "$src/configure" \
   --prefix=/usr \
   --libdir=/usr/lib64 \
+  --with-system-zlib \
   --with-zstd \
   --disable-nls \
   --disable-multilib \

@@ -51,6 +51,7 @@ Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chro
 | `/run` | Temporary runtime files for the chroot session |
 | `/bootstrap/build` | Executable entry point for rebuilding the builder and building the target |
 | `/bootstrap/sources` | The project's cached source archives and patches |
+| `/bootstrap/fetch` | Helper used by host and in-chroot builds to download and verify source archives |
 | `/bootstrap/versions` | The project's version and checksum list |
 | `/bootstrap/inchroot` | Scripts for rebuilding and extending the builder |
 | `/bootstrap/bootable` | Scripts for building the system under `/mnt` |
@@ -60,12 +61,12 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 ## Build order inside the chroot
 
-When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build`. That entry point runs these steps in order:
+When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`. That entry point runs these steps in order:
 
-- `/bootstrap/inchroot/headers` reinstalls the builder's Linux userspace headers, and `/bootstrap/inchroot/binutils` rebuilds the builder's Binutils. More builder rebuild and extension steps will be added before the target steps.
+- `/bootstrap/inchroot/headers` reinstalls the builder's Linux userspace headers, `/bootstrap/inchroot/zlib` installs zlib, and `/bootstrap/inchroot/binutils` rebuilds Binutils using that zlib. More builder rebuild and extension steps will be added before the target steps.
 - `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
 
-By default, `/bootstrap/build` runs the builder steps first, then the target steps. Pass `/bootstrap/build --bootable` to skip the builder steps and run only the target steps.
+By default, `/bootstrap/build` runs both stages: it rebuilds the builder, then builds the target. Pass `--inchroot` to run only the builder rebuild steps, or `--bootable` to run only the target steps. Passing both options is equivalent to running the command with no options.
 
 The builder scripts install into the builder's `/usr`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
 
@@ -73,7 +74,7 @@ The builder scripts install into the builder's `/usr`. The bootable scripts inst
 
 Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, library-search variables, and install-directory overrides such as `DESTDIR`. This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
 
-Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They do not set a process-wide `LD_LIBRARY_PATH`. The bootstrap Binutils and GCC programs that run on Fedora and need Zstd carry a runtime library path (RUNPATH) to `var/cross/lib64`. This lets those tools find Zstd without making unrelated host commands or Crusoe target programs load the bootstrap copy.
+Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They do not set a process-wide `LD_LIBRARY_PATH`. The bootstrap Binutils and GCC programs that run on Fedora and need Zstd are configured to find it in `var/cross/lib64` when they run. This avoids making unrelated host commands or Crusoe programs accidentally load the bootstrap Zstd library.
 
 Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
 
