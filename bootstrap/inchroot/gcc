@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+gcc_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gcc/gcc-$CRUSOE_GCC_VERSION/gcc-$CRUSOE_GCC_VERSION.$CRUSOE_GCC_SUFFIX" \
+  "$CRUSOE_GCC_SHA256")
+gmp_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gmp/gmp-$CRUSOE_GMP_VERSION.$CRUSOE_GMP_SUFFIX" \
+  "$CRUSOE_GMP_SHA256")
+mpfr_tarball=$(fetch \
+  "https://www.mpfr.org/mpfr-$CRUSOE_MPFR_VERSION/mpfr-$CRUSOE_MPFR_VERSION.$CRUSOE_MPFR_SUFFIX" \
+  "$CRUSOE_MPFR_SHA256")
+mpc_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/mpc/mpc-$CRUSOE_MPC_VERSION.$CRUSOE_MPC_SUFFIX" \
+  "$CRUSOE_MPC_SHA256")
+isl_tarball=$(fetch \
+  "https://libisl.sourceforge.io/isl-$CRUSOE_ISL_VERSION.$CRUSOE_ISL_SUFFIX" \
+  "$CRUSOE_ISL_SHA256")
+gettext_tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/gettext/gettext-$CRUSOE_GETTEXT_VERSION.$CRUSOE_GETTEXT_SUFFIX" \
+  "$CRUSOE_GETTEXT_SHA256")
+
+work="/tmp/gcc-$CRUSOE_GCC_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$gcc_tarball" -C "$work"
+
+src="$work/gcc-$CRUSOE_GCC_VERSION"
+for dependency in gmp mpfr mpc isl gettext; do
+  mkdir -p "$src/$dependency"
+done
+tar xf "$gmp_tarball" -C "$src/gmp" --strip-components=1
+tar xf "$mpfr_tarball" -C "$src/mpfr" --strip-components=1
+tar xf "$mpc_tarball" -C "$src/mpc" --strip-components=1
+tar xf "$isl_tarball" -C "$src/isl" --strip-components=1
+tar xf "$gettext_tarball" -C "$src/gettext" --strip-components=1
+
+patch -d "$src" -p1 < patches/gcc-stage1-cxx17.patch
+
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+# This chroot's compiler target is also the native build and host system.
+triplet=$(gcc -dumpmachine)
+
+# Build GCC's first bootstrap stage in C++17 mode for the bundled ISL 0.28 test.
+"$src/configure" \
+  --build="$triplet" \
+  --host="$triplet" \
+  --target="$triplet" \
+  --prefix=/usr \
+  --enable-languages=c,c++ \
+  --disable-multilib
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

@@ -1,0 +1,26 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -1580,7 +1580,6 @@
+-# When bootstrapping with GCC, build stage 1 in C++14 mode to ensure that a
+-# C++14 compiler can still start the bootstrap.  Otherwise, if building GCC,
+-# require C++14 (or higher).
++# The bundled ISL 0.28 build includes a C++17 test, so Crusoe bootstraps
++# stage 1 in C++17 mode. Otherwise, require C++14 (or higher).
+ if test "$enable_bootstrap:$GXX" = "yes:yes"; then
+-  CXX="$CXX -std=c++14"
++  CXX="$CXX -std=c++17"
+ elif test "$have_compiler" = yes; then
+   AX_CXX_COMPILE_STDCXX(14)
+--- a/configure
++++ b/configure
+@@ -6201,7 +6201,6 @@
+-# When bootstrapping with GCC, build stage 1 in C++14 mode to ensure that a
+-# C++14 compiler can still start the bootstrap.  Otherwise, if building GCC,
+-# require C++14 (or higher).
++# The bundled ISL 0.28 build includes a C++17 test, so Crusoe bootstraps
++# stage 1 in C++17 mode. Otherwise, require C++14 (or higher).
+ if test "$enable_bootstrap:$GXX" = "yes:yes"; then
+-  CXX="$CXX -std=c++14"
++  CXX="$CXX -std=c++17"
+ elif test "$have_compiler" = yes; then
+     ax_cxx_compile_alternatives="14 1y"    ax_cxx_compile_cxx14_required=true
