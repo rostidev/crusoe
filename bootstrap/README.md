@@ -63,7 +63,7 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`. That entry point runs these steps in order:
 
-- `/bootstrap/inchroot/headers`, `/bootstrap/inchroot/zlib`, and `/bootstrap/inchroot/binutils` prepare the builder's headers and libraries. The next steps install M4 and Bison, build Python, rebuild glibc, and then rebuild GCC for the builder.
+- `/bootstrap/inchroot/headers`, `/bootstrap/inchroot/zlib`, and `/bootstrap/inchroot/binutils` prepare the builder's headers and libraries. The next steps install M4 and Bison, build Python, rebuild glibc and GCC, and install Perl for builder-side scripts.
 - `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
 
 By default, `/bootstrap/build` runs both stages: it rebuilds the builder, then builds the target. Pass `--inchroot` to run only the builder rebuild steps, or `--bootable` to run only the target steps. Passing both options is equivalent to running the command with no options.

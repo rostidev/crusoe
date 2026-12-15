@@ -115,7 +115,6 @@ The target also needs `/etc/fstab`, a hostname and OS-release data, wired-networ
 
 - [Linux userspace headers](https://docs.kernel.org/kbuild/headers_install.html)
 - [Linux kernel build requirements](https://docs.kernel.org/process/changes.html)
-- [systemd-networkd configuration (example)](https://www.freedesktop.org/software/systemd/man/latest/systemd.network.html)
 - [OpenSSH server manual](https://man.openbsd.org/sshd.8)
 - [Portable OpenSSH installation instructions](https://github.com/openssh/openssh-portable/blob/master/INSTALL)
 - [RPM spec files and `BuildRequires`](https://rpm.org/docs/latest/manual/spec.html)

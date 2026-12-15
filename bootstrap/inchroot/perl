@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://www.cpan.org/src/5.0/perl-$CRUSOE_PERL_VERSION.$CRUSOE_PERL_SUFFIX" \
+  "$CRUSOE_PERL_SHA256")
+
+work="/tmp/perl-$CRUSOE_PERL_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/perl-$CRUSOE_PERL_VERSION"
+cd "$src"
+
+./Configure -des \
+  -Dcc=gcc \
+  -Dprefix=/usr \
+  -Dman1dir=/usr/share/man/man1 \
+  -Dman3dir=/usr/share/man/man3 \
+  -Dusethreads \
+  -Duseshrplib
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"
