@@ -22,7 +22,9 @@ cd "$build"
 
 "$src/configure" \
   --prefix=/usr \
+  --libdir=/usr/lib64 \
   --with-platlibdir=lib64 \
+  --enable-shared \
   --disable-test-modules \
   --with-ensurepip=no
 

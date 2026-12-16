@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/texinfo/texinfo-$CRUSOE_TEXINFO_VERSION.$CRUSOE_TEXINFO_SUFFIX" \
+  "$CRUSOE_TEXINFO_SHA256")
+
+work="/tmp/texinfo-$CRUSOE_TEXINFO_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/texinfo-$CRUSOE_TEXINFO_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib64
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

@@ -6,13 +6,20 @@ Scripts in this directory run inside the builder chroot at `var/chroot`. They re
 
 The host-side `bootstrap/build` creates the initial builder with the Crusoe cross-compiler. In-chroot steps rebuild and extend that builder from source in dependency order, using its own compiler and libraries. They install into the builder filesystem; they do not install into the target at `/mnt`.
 
-The initial tools remain available while their replacements are built. Current steps install Linux userspace headers and zlib, rebuild Binutils, install M4 and Bison, build Python, and rebuild glibc and GCC. They also install Perl for builder-side scripts such as kernel builds. This Perl build enables thread support and installs a shared `libperl` library, which lets compiled programs run Perl code. Most Perl scripts use neither feature. Texinfo remains a planned addition.
+The initial tools remain available while their replacements are built. The steps run in dependency order:
+
+1. Install Linux userspace headers and zlib, then build ncurses. Ncurses provides terminal handling and terminfo data for the builder, as well as pkg-config files for later builds.
+2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which the later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
+3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds; M4, Bison, Flex, bc, and pkgconf are also used when building other software. The pkgconf build provides the `pkg-config` command name.
+4. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
+
+Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library; Texinfo's compiled extensions use that library. Thread support is available to Perl programs that need it, while ordinary Perl scripts do not require it.
 
 This Perl installation belongs to the builder. If the target under `/mnt` needs Perl for its RPM tools or package recipes, it will have a separate Perl build.
 
 The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects the GCC bootstrap build; it does not change the default language mode of the installed `g++`.
 
-Python is needed by glibc's build process. This builder copy is built with the libraries currently available; optional modules that need other libraries are omitted. Python's test modules and `pip` are not installed.
+Glibc's build requires Python. The builder's Python is installed with its shared library so it can run with the builder's dynamic linker. Optional modules that need libraries not present in the builder are omitted. Python's test modules and `pip` are not installed.
 
 ## Workflow
 

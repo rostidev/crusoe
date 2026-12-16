@@ -27,13 +27,18 @@ fi
 if [[ "$build_inchroot" == true ]]; then
   ./inchroot/headers
   ./inchroot/zlib
+  ./inchroot/ncurses
+  ./inchroot/perl
+  ./inchroot/texinfo
   ./inchroot/binutils
   ./inchroot/m4
   ./inchroot/bison
+  ./inchroot/flex
+  ./inchroot/bc
+  ./inchroot/pkgconf
   ./inchroot/python
   ./inchroot/glibc
   ./inchroot/gcc
-  ./inchroot/perl
 fi
 
 # bootable stage

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://github.com/westes/flex/releases/download/v$CRUSOE_FLEX_VERSION/flex-$CRUSOE_FLEX_VERSION.$CRUSOE_FLEX_SUFFIX" \
+  "$CRUSOE_FLEX_SHA256")
+
+work="/tmp/flex-$CRUSOE_FLEX_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/flex-$CRUSOE_FLEX_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --disable-nls
+
+make -j"$(nproc)"
+make install
+
+ln -sfn flex /usr/bin/lex
+ln -sfn flex.1 /usr/share/man/man1/lex.1
+
+rm -rf "$work"

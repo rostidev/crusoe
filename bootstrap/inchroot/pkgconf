@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://distfiles.ariadne.space/pkgconf/pkgconf-$CRUSOE_PKGCONF_VERSION.$CRUSOE_PKGCONF_SUFFIX" \
+  "$CRUSOE_PKGCONF_SHA256")
+
+work="/tmp/pkgconf-$CRUSOE_PKGCONF_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/pkgconf-$CRUSOE_PKGCONF_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --sysconfdir=/etc \
+  --libdir=/usr/lib64 \
+  --with-pkg-config-dir=/usr/lib64/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig \
+  --with-system-libdir=/lib64:/usr/lib64:/lib:/usr/lib
+
+make -j"$(nproc)"
+make install
+
+ln -sfn pkgconf /usr/bin/pkg-config
+ln -sfn pkgconf.1 /usr/share/man/man1/pkg-config.1
+
+rm -rf "$work"

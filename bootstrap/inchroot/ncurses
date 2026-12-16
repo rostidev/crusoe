@@ -1,0 +1,37 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/ncurses/ncurses-$CRUSOE_NCURSES_VERSION.$CRUSOE_NCURSES_SUFFIX" \
+  "$CRUSOE_NCURSES_SHA256")
+
+work="/tmp/ncurses-$CRUSOE_NCURSES_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/ncurses-$CRUSOE_NCURSES_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --mandir=/usr/share/man \
+  --with-shared \
+  --with-termlib \
+  --enable-pc-files \
+  --with-pkg-config-libdir=/usr/lib64/pkgconfig \
+  --enable-widec \
+  --without-debug \
+  --without-ada \
+  --without-cxx-binding
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

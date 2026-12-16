@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/bc/bc-$CRUSOE_BC_VERSION.$CRUSOE_BC_SUFFIX" \
+  "$CRUSOE_BC_SHA256")
+
+work="/tmp/bc-$CRUSOE_BC_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/bc-$CRUSOE_BC_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"
