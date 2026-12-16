@@ -50,9 +50,7 @@ RANLIB="$TARGET-ranlib" \
   --host="$TARGET" \
   --prefix=/usr \
   --libdir=/usr/lib64 \
-  --bindir=/bin \
-  --without-bash-malloc \
-  --enable-readline
+  --bindir=/bin
 
 make -j"$(nproc)"
 make install DESTDIR="$CHROOT"

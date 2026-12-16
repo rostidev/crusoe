@@ -12,6 +12,10 @@ The initial tools remain available while their replacements are built. The steps
 2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which the later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
 3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds; M4, Bison, Flex, bc, and pkgconf are also used when building other software. The pkgconf build provides the `pkg-config` command name.
 4. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
+5. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to
+   name the builder compiler instead of the host cross-compiler and sysroot.
+   Bash runs last because this step replaces the shell binary used by the
+   builder.
 
 Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library; Texinfo's compiled extensions use that library. Thread support is available to Perl programs that need it, while ordinary Perl scripts do not require it.
 

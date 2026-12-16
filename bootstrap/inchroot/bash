@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/bash/bash-$CRUSOE_BASH_VERSION.$CRUSOE_BASH_SUFFIX" \
+  "$CRUSOE_BASH_SHA256")
+
+work="/tmp/bash-$CRUSOE_BASH_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/bash-$CRUSOE_BASH_VERSION"
+patch_base_version=${CRUSOE_BASH_VERSION//./}
+patch_count=${#CRUSOE_BASH_PATCH_SHA256[@]}
+
+for ((patch_number = 1; patch_number <= patch_count; patch_number++)); do
+  printf -v patch_name 'bash%s-%03d' "$patch_base_version" "$patch_number"
+  patch_index=$((patch_number - 1))
+  patch_file=$(fetch \
+    "https://ftp.gnu.org/gnu/bash/bash-$CRUSOE_BASH_VERSION-patches/$patch_name" \
+    "${CRUSOE_BASH_PATCH_SHA256[$patch_index]}" \
+    "patches/bash")
+
+  (cd "$src" && patch --batch -p0 < "$patch_file")
+done
+
+patchlevel=$(awk '/^#define PATCHLEVEL / { print $3 }' "$src/patchlevel.h")
+if [[ "$patchlevel" != "$patch_count" ]]; then
+  echo "bash: patch level is $patchlevel, expected $patch_count" >&2
+  exit 1
+fi
+
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+# Bash's config.guess uses the generic pc vendor; set Crusoe's native triplet.
+build_triplet=$(gcc -dumpmachine)
+
+CC=gcc "$src/configure" \
+  --build="$build_triplet" \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --bindir=/bin
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

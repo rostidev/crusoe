@@ -39,6 +39,7 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/python
   ./inchroot/glibc
   ./inchroot/gcc
+  ./inchroot/bash
 fi
 
 # bootable stage
