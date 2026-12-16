@@ -20,6 +20,7 @@ cd "$src"
 
 M4=/usr/bin/m4 ./configure \
   --prefix=/usr \
+  --libdir=/usr/lib64 \
   --disable-nls
 
 make -j"$(nproc)"
