@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://sourceware.org/elfutils/ftp/$CRUSOE_ELFUTILS_VERSION/elfutils-$CRUSOE_ELFUTILS_VERSION.$CRUSOE_ELFUTILS_SUFFIX" \
+  "$CRUSOE_ELFUTILS_SHA256")
+
+work="/tmp/elfutils-$CRUSOE_ELFUTILS_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/elfutils-$CRUSOE_ELFUTILS_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --with-zlib \
+  --with-bzlib \
+  --with-lzma \
+  --with-zstd \
+  --disable-nls \
+  --disable-libdebuginfod \
+  --disable-debuginfod
+
+make -j"$(nproc)"
+make install
+
+rm -rf "$work"

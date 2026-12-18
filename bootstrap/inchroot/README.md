@@ -12,6 +12,11 @@ The initial tools remain available while their replacements are built. The steps
 2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which the later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
 3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds; M4, Bison, Flex, bc, and pkgconf are also used when building other software. The pkgconf build provides the `pkg-config` command name.
 4. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
+   After GCC, build bzip2 so `tar` can unpack elfutils' `.tar.bz2` source
+   archive. The install provides bzip2 utilities, its header, and both static
+   and shared `libbz2` libraries. Then build elfutils' libraries and
+   command-line tools. Its `libelf` library is needed by the kernel's `objtool`
+   build tool.
 5. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to
    name the builder compiler instead of the host cross-compiler and sysroot.
    Bash runs last because this step replaces the shell binary used by the
@@ -20,6 +25,14 @@ The initial tools remain available while their replacements are built. The steps
 Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library, which can be used by programs that embed Perl or build compiled Perl extensions. Ordinary Perl scripts do not require thread support.
 
 This Perl installation belongs to the builder. If the target under `/mnt` needs Perl for its RPM tools or package recipes, it will have a separate Perl build.
+
+The elfutils step installs the `eu-*` tools and the ELF and DWARF libraries in
+the builder. Debuginfod client and server support are disabled because this
+builder does not use them. The target does not need these tools or libraries
+just to run the kernel.
+
+The bzip2 build applies an upstream fix to `bzip2recover` that is missing from
+the pinned 1.0.8 release.
 
 The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects the GCC bootstrap build; it does not change the default language mode of the installed `g++`.
 

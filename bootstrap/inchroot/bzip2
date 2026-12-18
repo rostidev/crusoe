@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://sourceware.org/pub/bzip2/bzip2-$CRUSOE_BZIP2_VERSION.$CRUSOE_BZIP2_SUFFIX" \
+  "$CRUSOE_BZIP2_SHA256")
+
+work="/tmp/bzip2-$CRUSOE_BZIP2_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/bzip2-$CRUSOE_BZIP2_VERSION"
+patch -d "$src" -p1 < patches/bzip2-CVE-2026-42250.patch
+cd "$src"
+
+# Point upstream's install target at Crusoe's library and manual directories,
+# and use relative links for the installed helper commands.
+sed -i \
+  -e 's@$(PREFIX)/lib@$(PREFIX)/lib64@g' \
+  -e 's@$(PREFIX)/man@$(PREFIX)/share/man@g' \
+  -e 's@\(ln -s -f \)$(PREFIX)/bin/@\1@g' \
+  Makefile
+
+# Install the regular utilities and static library through upstream's target.
+make -j"$(nproc)" PREFIX=/usr install
+
+# Rebuild from clean objects with the shared-library makefile's PIC flags.
+make clean
+make -j"$(nproc)" -f Makefile-libbz2_so
+
+# The shared-library makefile has no install target, so install its outputs.
+install -m 0755 libbz2.so.1.0.8 /usr/lib64/
+ln -sfnT libbz2.so.1.0.8 /usr/lib64/libbz2.so.1.0
+ln -sfnT libbz2.so.1.0 /usr/lib64/libbz2.so
+install -m 0755 bzip2-shared /usr/bin/bzip2
+ln -sfnT bzip2 /usr/bin/bunzip2
+ln -sfnT bzip2 /usr/bin/bzcat
+
+rm -rf "$work"
