@@ -29,16 +29,16 @@ Each host-side run of `./bootstrap/build` removes and recreates `var/cross` and 
 
 ## Enter the builder chroot
 
-The current test root partition is `/dev/vdb2`. Replace it with the root partition you intend to use:
+The current test root partition is `/dev/vdb1`. Replace it with the root partition you intend to use:
 
 ```bash
-sudo ./bootstrap/enter-chroot /dev/vdb2
+sudo ./bootstrap/enter-chroot /dev/vdb1
 ```
 
 To erase that partition and create a fresh ext4 filesystem labeled `CRUSOE_ROOT`, add `--format`:
 
 ```bash
-sudo ./bootstrap/enter-chroot --format /dev/vdb2
+sudo ./bootstrap/enter-chroot --format /dev/vdb1
 ```
 
 Without `--format`, the existing filesystem is mounted as-is.
@@ -59,22 +59,15 @@ Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chro
 
 On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` and its CA bundle to `/etc/ssl/cert.pem`. Curl uses these files to resolve download hosts and verify HTTPS certificates. They remain in the builder after exit and are refreshed the next time you enter; the listed mounts are removed when you exit.
 
-## Build order inside the chroot
+## Build inside the chroot
 
-When entering the chroot, `enter-chroot` copies `bootstrap/build-inchroot` to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`. That entry point runs two stages in order:
+When entering the chroot, `enter-chroot` copies the in-chroot build entry point to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`.
 
-- **Builder stage:** It installs Linux userspace headers, zlib, and ncurses,
-  then builds Perl and Texinfo. Texinfo uses Perl and ncurses; it also provides
-  `makeinfo` for the later Binutils, bc, glibc, and GCC builds. The stage then
-  rebuilds Binutils, builds M4, Bison, Flex, bc, and pkgconf, builds Python, and
-  rebuilds glibc and GCC. It rebuilds Bash last with the builder's GCC, so
-  `bash.pc` uses the builder compiler instead of the host cross-compiler and
-  sysroot.
-- **Target stage:** `/bootstrap/bootable/skeleton` creates the target's directory structure, and `/bootstrap/bootable/headers` installs Linux userspace headers. More target steps will be added in dependency order.
+Run `/bootstrap/build` to rebuild the builder and then build the target. Use `--inchroot` to rebuild only the builder, or `--bootable` to build only the target. The build order and components for each stage are documented in [inchroot/README.md](inchroot/README.md) and [bootable/README.md](bootable/README.md).
 
-By default, `/bootstrap/build` runs both stages: it rebuilds the builder, then builds the target. Pass `--inchroot` to run only the builder rebuild steps, or `--bootable` to run only the target steps. Passing both options is equivalent to running the command with no options.
+The builder and target use the same merged-`/usr` layout. The target README describes its paths and planned 32-bit and 64-bit library locations.
 
-The builder scripts install into the builder filesystem. Most files go under `/usr`; glibc also installs its runtime libraries under `/lib64`. The bootable scripts install into `/mnt`. Tools installed in the builder do not automatically become part of the target. In particular, the builder's curl is available for downloads during the in-chroot stage; the target will need its own curl installation if it is to download sources after booting.
+Tools installed in the builder do not automatically become part of the target. The builder's curl is available for in-chroot downloads; the target will need its own curl if it is to download sources after booting.
 
 ## Build environment
 
@@ -84,7 +77,7 @@ Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the h
 
 Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
 
-The current disk layout and BIOS boot plan are described in `bootstrap/bootable/README.md`.
+The current disk layout and boot plan are described in `bootstrap/bootable/README.md`.
 
 ## Build files
 

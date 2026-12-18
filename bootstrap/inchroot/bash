@@ -46,10 +46,12 @@ build_triplet=$(gcc -dumpmachine)
 CC=gcc "$src/configure" \
   --build="$build_triplet" \
   --prefix=/usr \
-  --libdir=/usr/lib64 \
-  --bindir=/bin
+  --libdir=/usr/lib64
 
 make -j"$(nproc)"
 make install
+
+# Bash enters POSIX mode when invoked as sh; provide that command name.
+ln -sfn bash /usr/bin/sh
 
 rm -rf "$work"

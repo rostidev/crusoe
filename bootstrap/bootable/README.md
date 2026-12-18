@@ -4,17 +4,7 @@ Scripts in this directory run inside the builder chroot and install Crusoe's fir
 
 Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder filesystem. Scripts in this directory build the separate target under `/mnt`.
 
-## Enter the build chroot
-
-From the project directory, pass the target root partition to `enter-chroot`. `/dev/vdb2` is the current test partition; replace it with the partition you intend to use if different:
-
-```bash
-sudo ./bootstrap/enter-chroot /dev/vdb2
-```
-
-To format the root partition as ext4 with label `CRUSOE_ROOT` before mounting it, run `sudo ./bootstrap/enter-chroot --format /dev/vdb2` instead. This erases the partition's existing contents; without `--format`, the existing filesystem is mounted as-is.
-
-The script mounts the partition at `/mnt`. It also makes the cached sources available at `/bootstrap/sources`, the version list at `/bootstrap/versions`, builder scripts at `/bootstrap/inchroot`, and target scripts at `/bootstrap/bootable`. These mounts are removed when you exit the chroot.
+For host-side build and chroot-entry instructions, see [bootstrap/README.md](../README.md).
 
 Build programs for their usual paths, such as `/usr` and `/etc`, then install them under the target root with `DESTDIR=/mnt` when the software supports it:
 
@@ -26,20 +16,15 @@ make DESTDIR=/mnt install
 
 For example, that install step writes to `/mnt/usr`; after booting the target system, those files are at `/usr`. Do not set the program's prefix to `/mnt`.
 
-## Current target disk plan
+## Current test disk
 
-The current test disk is `/dev/vdb`, with a GPT partition table:
+The current test disk is `/dev/vdb`. It has an MBR partition table and one ext4 partition, `/dev/vdb1`, with the MBR boot flag set. The partition is mounted at `/mnt` while installing the target. Fedora remains on its separate disk. The plan is to choose which disk to start from using the firmware boot menu or boot order.
 
-| Partition | Purpose | Filesystem |
-| --- | --- | --- |
-| `/dev/vdb1` | BIOS boot partition for GRUB | None; leave it unformatted |
-| `/dev/vdb2` | Crusoe root filesystem, mounted at `/mnt` while installing | ext4, label `CRUSOE_ROOT` |
-
-The plan is to boot in legacy BIOS mode and select the Fedora or Crusoe disk in the firmware boot menu or boot order. GRUB will be installed for BIOS to the whole Crusoe disk (`/dev/vdb`); its BIOS boot partition is not mounted. The Fedora system remains on its separate disk.
+The bootloader has not been selected yet. The partition layout can be revisited if the chosen bootloader needs a different arrangement.
 
 ## What the target system needs
 
-**Crusoe's init system is undecided.** systemd, Dinit, and other maintained options remain under consideration. The choice will affect how boot tasks and services are defined and started.
+Crusoe has selected **Dinit** as its init and service manager for the first bootable system and the planned RPM-based distribution. A separate logging service has not been selected yet.
 
 ### Tools for building software and RPMs
 
@@ -58,15 +43,15 @@ The builder already contains the compiler, libraries, and many common commands. 
 
 - **Linux kernel:** x86_64 support, the target disk and ext4 filesystem drivers, Ethernet support, IPv4, IPv6, and any required modules
 - **Firmware:** files needed by the selected hardware, including some Ethernet adapters
-- **Init and service management:** undecided
+- **Init and service management:** Dinit
 - **kmod:** loading kernel modules
 - **e2fsprogs:** tools for checking and maintaining the ext4 filesystem
 - **util-linux:** tools such as `mount`, `blkid`, and `agetty`
-- **GRUB:** BIOS bootloader installed to the target disk
+- **Bootloader:** not selected yet; it must support the intended firmware mode and disk layout
 - **Shadow:** local user and password management
 - **Time zone data and CA certificates**
 
-Dracut can create an initramfs if the root disk needs drivers or other setup before it can be mounted. It may be unnecessary if the kernel includes all required drivers and can mount the root filesystem directly.
+The first bootable system is intended to start without an initramfs: the kernel will include the storage and ext4 drivers it needs to mount the root filesystem directly. An initramfs can be added later if the boot setup needs early userspace, for example for encrypted root, LVM, RAID, or drivers loaded as modules.
 
 ### Ethernet and SSH access
 
@@ -105,11 +90,18 @@ The in-chroot entry point `/bootstrap/build` runs builder rebuild steps before t
 
 Pass `--inchroot` to run only the builder rebuild steps. Running `/bootstrap/build` with no options, or with both `--inchroot` and `--bootable`, runs both stages.
 
-The target steps first create its base directories under `/mnt`, then install Linux userspace headers from the cached kernel source archive. The target keeps separate `/bin` and `/usr/bin`, `/sbin` and `/usr/sbin`, and `/lib` and `/usr/lib` directories, plus separate `/lib64` and `/usr/lib64` directories. It also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
+The target steps first create its base directories under `/mnt`, then install Linux userspace headers from the cached kernel source archive. The target uses a merged-`/usr` layout. Its top-level paths point into `/usr`:
+
+- `/bin` → `/usr/bin`; `/sbin` → `/usr/sbin`
+- `/lib` → `/usr/lib`; `/lib64` → `/usr/lib64`
+
+`/usr/bin` and `/usr/sbin` remain separate directories. `/usr/lib` and `/usr/lib64` also remain separate; Crusoe plans to use them for 32-bit and 64-bit libraries, respectively. The current bootstrap does not install 32-bit libraries yet. `/usr` remains on the root filesystem.
+
+The skeleton also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 
-The target also needs `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. Install the kernel under `/mnt/boot`, then install GRUB's BIOS boot code to `/dev/vdb` with its files under the target's `/boot`.
+The target also needs `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. Install the kernel under `/mnt/boot`. Once a bootloader is selected, install and configure it for the target disk.
 
 ## References
 

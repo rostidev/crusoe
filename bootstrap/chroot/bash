@@ -49,12 +49,10 @@ RANLIB="$TARGET-ranlib" \
   --build="$build_triplet" \
   --host="$TARGET" \
   --prefix=/usr \
-  --libdir=/usr/lib64 \
-  --bindir=/bin
+  --libdir=/usr/lib64
 
 make -j"$(nproc)"
 make install DESTDIR="$CHROOT"
 
-ln -sfn bash "$CHROOT/bin/sh"
-ln -sfn ../../bin/bash "$CHROOT/usr/bin/bash"
+# Bash enters POSIX mode when invoked as sh; provide that command name.
 ln -sfn bash "$CHROOT/usr/bin/sh"
