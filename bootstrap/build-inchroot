@@ -39,8 +39,10 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/python
   ./inchroot/glibc
   ./inchroot/gcc
+  ./inchroot/openssl
   ./inchroot/bzip2
   ./inchroot/elfutils
+  ./inchroot/kmod
   ./inchroot/bash
 fi
 
@@ -48,5 +50,5 @@ fi
 
 if [[ "$build_bootable" == true ]]; then
   ./bootable/skeleton
-  ./bootable/headers
+  ./bootable/kernel
 fi

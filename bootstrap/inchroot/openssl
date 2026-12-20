@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+openssl_tarball=$(fetch \
+  "https://github.com/openssl/openssl/releases/download/openssl-$CRUSOE_OPENSSL_VERSION/openssl-$CRUSOE_OPENSSL_VERSION.$CRUSOE_OPENSSL_SUFFIX" \
+  "$CRUSOE_OPENSSL_SHA256" \
+  openssl)
+
+text_template_tarball=$(fetch \
+  "https://www.cpan.org/authors/id/M/MS/MSCHOUT/Text-Template-$CRUSOE_TEXT_TEMPLATE_VERSION.$CRUSOE_TEXT_TEMPLATE_SUFFIX" \
+  "$CRUSOE_TEXT_TEMPLATE_SHA256" \
+  text-template)
+
+work="/tmp/openssl-$CRUSOE_OPENSSL_VERSION"
+rm -rf "$work"
+mkdir -p "$work/openssl" "$work/text-template"
+tar xf "$openssl_tarball" -C "$work/openssl" --strip-components=1
+tar xf "$text_template_tarball" -C "$work/text-template" --strip-components=1
+
+# Keep caller-specific Perl module and startup settings out of the native build.
+unset PERL5LIB PERL5OPT
+
+cd "$work/text-template"
+perl Makefile.PL
+make -j"$(nproc)"
+make install
+
+# Confirm Perl resolves the pinned module from its normal search path.
+template_version=$(perl -MText::Template -e 'print "$Text::Template::VERSION\n"')
+if [[ "$template_version" != "$CRUSOE_TEXT_TEMPLATE_VERSION" ]]; then
+  echo "openssl: expected Text::Template $CRUSOE_TEXT_TEMPLATE_VERSION, found $template_version" >&2
+  exit 1
+fi
+
+cd "$work/openssl"
+
+./Configure \
+  --prefix=/usr \
+  --openssldir=/etc/ssl \
+  --libdir=lib64 \
+  shared
+
+make -j"$(nproc)"
+make install_sw
+
+rm -rf "$work"

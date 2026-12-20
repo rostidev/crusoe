@@ -9,18 +9,23 @@ The host-side `bootstrap/build` creates the initial builder with the Crusoe cros
 The initial tools remain available while their replacements are built. The steps run in dependency order:
 
 1. Install Linux userspace headers and zlib, then build ncurses. Ncurses provides terminal handling and terminfo data for the builder, as well as pkg-config files for later builds.
-2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which the later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
-3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds; M4, Bison, Flex, bc, and pkgconf are also used when building other software. The pkgconf build provides the `pkg-config` command name.
+2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
+3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc
+   are used by kernel builds. M4, Bison, Flex, bc, and pkgconf are also used
+   when building other software. The pkgconf build provides the `pkg-config`
+   command name.
 4. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
-   After GCC, build bzip2 so `tar` can unpack elfutils' `.tar.bz2` source
-   archive. The install provides bzip2 utilities, its header, and both static
-   and shared `libbz2` libraries. Then build elfutils' libraries and
-   command-line tools. Its `libelf` library is needed by the kernel's `objtool`
-   build tool.
-5. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to
-   name the builder compiler instead of the host cross-compiler and sysroot.
-   Bash runs last because this step replaces the shell binary used by the
-   builder.
+5. Build OpenSSL for the kernel's `certs/extract-cert` host tool. This step
+   uses Text::Template 1.61 from its pinned CPAN archive.
+6. Build bzip2 so `tar` can unpack elfutils' `.tar.bz2` source archive. The
+   install provides bzip2 utilities, its header, and both static and shared
+   `libbz2` libraries. Then build elfutils for `libelf`, which the kernel's
+   `objtool` build tool needs.
+7. Build kmod for the builder's `depmod`; `modules_install` uses it to generate
+   module dependency indexes under the target root at `/mnt`. The kmod build
+   enables support for compressed modules using the builder's zlib, liblzma
+   (XZ), and libzstd (Zstandard) libraries.
+8. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to name the builder compiler instead of the host cross-compiler and sysroot. Bash runs last because this step replaces the shell binary used by the builder.
 
 Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library, which can be used by programs that embed Perl or build compiled Perl extensions. Ordinary Perl scripts do not require thread support.
 
@@ -38,9 +43,14 @@ The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL
 
 The builder's Python is installed with its shared library so it can run with the builder's dynamic linker. Optional modules that need libraries not present in the builder are omitted. Python's test modules and `pip` are not installed.
 
+OpenSSL and its headers are installed in the builder for kernel host tools.
+The OpenSSL step installs Text::Template 1.61 with Perl's module build system,
+so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL
+is not installed into the separate target under `/mnt` by this stage.
+
 ## Running this stage
 
-Host-side build and chroot-entry instructions are in [bootstrap/README.md](../README.md). Inside the chroot, run `/bootstrap/build --inchroot` to run this stage. Use `--bootable` to skip it and build only the target.
+Host-side build and chroot-entry instructions are in [bootstrap/README.md](../README.md). Inside the chroot, run `/bootstrap/build --inchroot` to run this stage. Use `--bootable` to skip it and build only the target foundation.
 
 The source cache is available at `/bootstrap/sources`, the shared version list is at `/bootstrap/versions`, and the common `fetch()` helper is available at `/bootstrap/fetch`. Host-side scripts use `var/cache`; inside the chroot, that same directory is available at `/bootstrap/sources`. The helper reuses cached archives or downloads and verifies missing ones.
 

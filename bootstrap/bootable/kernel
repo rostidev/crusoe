@@ -1,0 +1,81 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+if ! pkg-config --exists libelf; then
+  echo "kernel: builder libelf is missing; run /bootstrap/inchroot/elfutils first" >&2
+  exit 1
+fi
+if ! command -v depmod >/dev/null 2>&1; then
+  echo "kernel: builder depmod is missing; run /bootstrap/inchroot/kmod first" >&2
+  exit 1
+fi
+
+tarball=$(fetch \
+  "https://cdn.kernel.org/pub/linux/kernel/v${CRUSOE_LINUX_SERIES}/linux-$CRUSOE_LINUX_VERSION.$CRUSOE_LINUX_SUFFIX" \
+  "$CRUSOE_LINUX_SHA256")
+
+work="/tmp/linux-$CRUSOE_LINUX_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/linux-$CRUSOE_LINUX_VERSION"
+build="$work/build"
+mkdir -p "$build"
+
+# Export userspace headers and build the kernel from this single source tree.
+make -C "$src" \
+  O="$build" \
+  headers_install \
+  ARCH=x86_64 \
+  INSTALL_HDR_PATH="$target_root/usr"
+
+make -C "$src" \
+  O="$build" \
+  ARCH=x86_64 \
+  x86_64_defconfig
+
+"$src/scripts/kconfig/merge_config.sh" \
+  -m \
+  -O "$build" \
+  "$build/.config" \
+  "$PWD/kernel.config"
+
+make -C "$src" \
+  O="$build" \
+  ARCH=x86_64 \
+  KCONFIG_ALLCONFIG="$build/.config" \
+  alldefconfig
+
+make -C "$src" \
+  O="$build" \
+  ARCH=x86_64 \
+  -j"$(nproc)" \
+  bzImage modules
+
+kernel_release=$(make -s -C "$src" O="$build" ARCH=x86_64 kernelrelease)
+
+make -C "$src" \
+  O="$build" \
+  ARCH=x86_64 \
+  INSTALL_MOD_PATH="$target_root" \
+  modules_install
+
+# The build tree is temporary; do not leave modules_install's build link behind.
+rm -f "$target_root/lib/modules/$kernel_release/build"
+
+# Install the image and build details without running the host's installkernel.
+install -m 0644 "$build/arch/x86/boot/bzImage" \
+  "$target_root/boot/vmlinuz-$kernel_release"
+install -m 0644 "$build/System.map" \
+  "$target_root/boot/System.map-$kernel_release"
+install -m 0644 "$build/.config" \
+  "$target_root/boot/config-$kernel_release"
+
+rm -rf "$work"
