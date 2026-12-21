@@ -23,6 +23,7 @@ cd "$src"
   --sysconfdir=/etc \
   --libdir=/usr/lib64 \
   --with-pkg-config-dir=/usr/lib64/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig \
+  --with-system-includedir=/usr/include \
   --with-system-libdir=/lib64:/usr/lib64:/lib:/usr/lib
 
 make -j"$(nproc)"
