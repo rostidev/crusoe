@@ -48,19 +48,19 @@ Without `--format`, the existing filesystem is mounted as-is.
 
 Inside the chroot, `/` is the builder environment from `var/chroot`. `enter-chroot` also mounts the target partition at `/mnt` and provides these paths:
 
-| Path inside the chroot | What it provides |
-| --- | --- |
-| `/dev`, `/proc`, `/sys` | Host device and kernel interfaces needed by programs in the chroot |
-| `/run` | Temporary runtime files for the chroot session |
-| `/bootstrap/build` | Executable entry point for rebuilding the builder and building the target |
-| `/bootstrap/sources` | The project's cached source archives and patches |
-| `/bootstrap/fetch` | Helper used by host and in-chroot builds to download and verify source archives |
-| `/bootstrap/versions` | The project's version and checksum list |
-| `/bootstrap/inchroot` | Scripts for rebuilding and extending the builder |
-| `/bootstrap/bootable` | Scripts for building the system under `/mnt` |
-| `/mnt` | The target root filesystem |
+| Path inside the chroot | What it provides | Setup |
+| --- | --- | --- |
+| `/dev`, `/proc`, `/sys` | Host device and kernel interfaces | Mounted by `enter-chroot` |
+| `/run` | Runtime files for the chroot session | tmpfs mount |
+| `/bootstrap/build` | In-chroot build entry point | Copied on entry |
+| `/bootstrap/sources` | Cached source archives and patches | Bind mount of `var/cache` |
+| `/bootstrap/fetch` | Shared download and verification helper | Copied on entry |
+| `/bootstrap/versions` | Package versions and checksums | Bind mount of `bootstrap/versions` |
+| `/bootstrap/inchroot` | Builder rebuild scripts | Bind mount of `bootstrap/inchroot` |
+| `/bootstrap/bootable` | Target build scripts | Bind mount of `bootstrap/bootable` |
+| `/mnt` | The target root filesystem | Selected partition mount |
 
-On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` and its CA bundle to `/etc/ssl/cert.pem`. Curl uses these files to resolve download hosts and verify HTTPS certificates. They remain in the builder after exit and are refreshed the next time you enter; the listed mounts are removed when you exit.
+On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` and its CA bundle to `/etc/ssl/cert.pem`. Curl uses these files to resolve download hosts and verify HTTPS certificates. These files, along with the copied `/bootstrap/build` and `/bootstrap/fetch`, remain in the builder after exit and are refreshed the next time you enter. The mounted paths in the table are unmounted when you exit.
 
 ## Build inside the chroot
 
@@ -78,9 +78,13 @@ Tools installed in the builder do not automatically become part of the target. T
 
 ## Build environment
 
-Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, library-search variables, and install-directory overrides such as `DESTDIR`. This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
+Host-side build scripts use `bootstrap/common` to set a controlled build environment. It clears inherited compiler and linker settings, `make` flags, `pkg-config` settings, library-search variables, and install-directory overrides such as `DESTDIR`.
 
-Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They do not set a process-wide `LD_LIBRARY_PATH`. The bootstrap Binutils and GCC programs that run on Fedora and need Zstd are configured to find it in `var/cross/lib64` when they run. This avoids making unrelated host commands or Crusoe programs accidentally load the bootstrap Zstd library.
+This prevents settings from the shell that started the build from silently changing how packages are built or where they install.
+
+Those scripts set an explicit `PATH`, with tools in `var/cross/bin` before the host's standard system directories. They do not set a process-wide `LD_LIBRARY_PATH`.
+
+The bootstrap Binutils and GCC programs that run on Fedora and need Zstd are configured to find it in `var/cross/lib64` when they run. This avoids making unrelated host commands or Crusoe programs accidentally load the bootstrap Zstd library.
 
 Package-specific settings are supplied by the relevant build script. In-chroot scripts use the builder's own tools and libraries.
 

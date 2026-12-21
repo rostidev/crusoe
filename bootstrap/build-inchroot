@@ -36,11 +36,11 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/flex
   ./inchroot/bc
   ./inchroot/pkgconf
+  ./inchroot/openssl
+  ./inchroot/bzip2
   ./inchroot/python
   ./inchroot/glibc
   ./inchroot/gcc
-  ./inchroot/openssl
-  ./inchroot/bzip2
   ./inchroot/elfutils
   ./inchroot/kmod
   ./inchroot/bash

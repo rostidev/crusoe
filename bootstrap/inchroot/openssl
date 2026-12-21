@@ -47,5 +47,6 @@ cd "$work/openssl"
 
 make -j"$(nproc)"
 make install_sw
+make install_ssldirs
 
 rm -rf "$work"

@@ -27,6 +27,18 @@ make_dirs 0755 \
 
 make_dirs 1777 tmp
 
+# Give UID 0 a name for tools that resolve the current user.
+if [[ ! -f "$CHROOT/etc/passwd" ]]; then
+  cat > "$CHROOT/etc/passwd" <<'EOF'
+root:x:0:0:Super User:/root:/bin/bash
+EOF
+fi
+if [[ ! -f "$CHROOT/etc/group" ]]; then
+  cat > "$CHROOT/etc/group" <<'EOF'
+root:x:0:
+EOF
+fi
+
 # Compatibility paths for the merged-/usr layout.
 ln -sfnT usr/bin "$CHROOT/bin"
 ln -sfnT usr/sbin "$CHROOT/sbin"

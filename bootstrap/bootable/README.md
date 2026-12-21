@@ -60,8 +60,8 @@ For wired networking and remote access:
 - Include the Ethernet driver in the kernel or install it as a module, with any required firmware.
 - Use network configuration software that supports IPv4 DHCP and automatic IPv6 addressing through router advertisements (SLAAC, or Stateless Address Autoconfiguration). Enable DHCPv6 if the network requires it.
 - Provide DNS resolution, either with a resolver service or by configuring `/etc/resolv.conf`. `iproute2` provides commands such as `ip`; `ethtool` is useful for diagnostics but is not required to bring up Ethernet.
-- Build OpenSSH to provide its `sshd` server. For its full set of cryptographic
-  algorithms, build it with `libcrypto` from a supported implementation;
+- Build OpenSSH to provide its `sshd` server. To avoid reduced algorithm support,
+  build it with `libcrypto` from a supported implementation;
   upstream currently lists OpenSSL, LibreSSL, AWS-LC, and BoringSSL. OpenSSH can
   build without `libcrypto`, but with fewer algorithms. Zlib adds optional SSH
   compression support.
@@ -82,12 +82,14 @@ The kernel build uses `bc` and the builder's elfutils `libelf` library for
 `objtool`. The inchroot stage installs the full elfutils tools and libraries;
 the target does not need them just to run the kernel. The kernel configuration
 does not enable BPF Type Format (BTF) generation, so this build does not need
-`pahole`. Module signing is disabled as well. Kbuild still compiles
-`certs/extract-cert`, which uses the builder's OpenSSL `libcrypto`; the inchroot
-stage supplies it. The installed kernel does not need OpenSSL at runtime. The
-builder's kmod step provides `depmod`, which `modules_install` uses to
-generate module dependency indexes under `/mnt`. The target needs its own kmod
-installation to load modules at runtime.
+`pahole`. Module signing is disabled as well.
+
+Kbuild still compiles `certs/extract-cert`, which links against the builder's
+OpenSSL `libcrypto`; the inchroot stage supplies it. The installed kernel does
+not need OpenSSL at runtime. The builder's kmod step provides `depmod`, which
+`modules_install` uses to generate module dependency indexes under `/mnt`. The
+target needs its own kmod installation to load modules at runtime.
+
 Using `menuconfig` would require ncurses development files.
 
 This is a starter toolset, not a complete dependency list for every Crusoe package. Each RPM spec file should list the tools and libraries it needs to build in its `BuildRequires` field.

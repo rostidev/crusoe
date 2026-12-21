@@ -14,20 +14,20 @@ The initial tools remain available while their replacements are built. The steps
    are used by kernel builds. M4, Bison, Flex, bc, and pkgconf are also used
    when building other software. The pkgconf build provides the `pkg-config`
    command name.
-4. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
-5. Build OpenSSL for the kernel's `certs/extract-cert` host tool. This step
-   uses Text::Template 1.61 from its pinned CPAN archive.
-6. Build bzip2 so `tar` can unpack elfutils' `.tar.bz2` source archive. The
-   install provides bzip2 utilities, its header, and both static and shared
-   `libbz2` libraries. Then build elfutils for `libelf`, which the kernel's
-   `objtool` build tool needs.
+4. Build OpenSSL and bzip2. OpenSSL uses Perl and Text::Template 1.61 from its
+   pinned CPAN archive. Bzip2 provides the command-line tools that `tar` uses to
+   unpack elfutils' `.tar.bz2` source archive, plus the header and libraries that
+   Python's `bz2` module needs.
+5. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
+   Building Python after OpenSSL and bzip2 enables its `ssl` and `bz2` modules.
+6. Build elfutils for `libelf`, which the kernel's `objtool` build tool needs.
 7. Build kmod for the builder's `depmod`; `modules_install` uses it to generate
    module dependency indexes under the target root at `/mnt`. The kmod build
    enables support for compressed modules using the builder's zlib, liblzma
    (XZ), and libzstd (Zstandard) libraries.
 8. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to name the builder compiler instead of the host cross-compiler and sysroot. Bash runs last because this step replaces the shell binary used by the builder.
 
-Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library, which can be used by programs that embed Perl or build compiled Perl extensions. Ordinary Perl scripts do not require thread support.
+Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library. Programs can use that library to embed Perl or build compiled Perl extensions; ordinary Perl scripts do not require thread support.
 
 This Perl installation belongs to the builder. If the target under `/mnt` needs Perl for its RPM tools or package recipes, it will have a separate Perl build.
 
@@ -39,14 +39,13 @@ just to run the kernel.
 The bzip2 build applies an upstream fix to `bzip2recover` that is missing from
 the pinned 1.0.8 release.
 
-The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects the GCC bootstrap build; it does not change the default language mode of the installed `g++`.
+The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects GCC's bootstrap build, not the default language mode of the installed `g++`.
 
-The builder's Python is installed with its shared library so it can run with the builder's dynamic linker. Optional modules that need libraries not present in the builder are omitted. Python's test modules and `pip` are not installed.
+The builder's Python is installed with its shared library so it can run with the builder's dynamic linker. Its `ssl` and `bz2` modules use the builder's OpenSSL and bzip2 libraries. Optional modules that need other libraries not present in the builder are omitted. Python's test modules and `pip` are not installed.
 
-OpenSSL and its headers are installed in the builder for kernel host tools.
-The OpenSSL step installs Text::Template 1.61 with Perl's module build system,
-so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL
-is not installed into the separate target under `/mnt` by this stage.
+The builder skeleton includes a root user and group entry so tools can resolve UID 0.
+
+OpenSSL and its headers are installed in the builder because Kbuild's `certs/extract-cert` host tool links against `libcrypto`. The OpenSSL install also provides its default configuration at `/etc/ssl/openssl.cnf`. The OpenSSL step installs Text::Template 1.61 with Perl's module build system, so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL is not installed into the separate target under `/mnt` by this stage.
 
 ## Running this stage
 
