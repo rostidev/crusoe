@@ -43,6 +43,7 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/gcc
   ./inchroot/elfutils
   ./inchroot/kmod
+  ./inchroot/grub
   ./inchroot/bash
 fi
 
@@ -51,4 +52,5 @@ fi
 if [[ "$build_bootable" == true ]]; then
   ./bootable/skeleton
   ./bootable/kernel
+  ./bootable/grub
 fi

@@ -25,7 +25,14 @@ The initial tools remain available while their replacements are built. The steps
    module dependency indexes under the target root at `/mnt`. The kmod build
    enables support for compressed modules using the builder's zlib, liblzma
    (XZ), and libzstd (Zstandard) libraries.
-8. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to name the builder compiler instead of the host cross-compiler and sysroot. Bash runs last because this step replaces the shell binary used by the builder.
+8. Build GRUB 2.16 for PC BIOS. The builder installs the native GRUB utilities
+   and `i386-pc` images needed to prepare the target's boot files. Native
+   language support is disabled, so the builder does not need gettext tools for
+   this English-only boot menu.
+9. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to
+   name the builder compiler instead of the host cross-compiler and sysroot.
+   Bash runs last because this step replaces the shell binary used by the
+   builder.
 
 Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library. Programs can use that library to embed Perl or build compiled Perl extensions; ordinary Perl scripts do not require thread support.
 
@@ -46,6 +53,17 @@ The builder's Python is installed with its shared library so it can run with the
 The builder skeleton includes a root user and group entry so tools can resolve UID 0.
 
 OpenSSL and its headers are installed in the builder because Kbuild's `certs/extract-cert` host tool links against `libcrypto`. The OpenSSL install also provides its default configuration at `/etc/ssl/openssl.cnf`. The OpenSSL step installs Text::Template 1.61 with Perl's module build system, so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL is not installed into the separate target under `/mnt` by this stage.
+
+GRUB is built in the builder because its installation utility needs the
+builder's native programs and BIOS images while installing the target's
+bootloader. The bootable stage runs `grub-install` for the whole disk containing
+the partition mounted at `/mnt`; each run writes GRUB's BIOS boot code to that
+disk's MBR and embedding area as well as creating the target's modules and core
+image. The script reports the detected disk before installation.
+GRUB's platform images live under `/usr/lib/grub/i386-pc`; they are BIOS boot
+data, not shared libraries for the builder. With `--prefix=/usr`, GRUB's
+default `libdir` places them there; the builder's native libraries use
+`/usr/lib64`.
 
 ## Running this stage
 

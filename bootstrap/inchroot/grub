@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://gitlab.freedesktop.org/api/v4/projects/26558/packages/generic/source-assets/grub-$CRUSOE_GRUB_VERSION/grub-$CRUSOE_GRUB_VERSION.$CRUSOE_GRUB_SUFFIX" \
+  "$CRUSOE_GRUB_SHA256")
+
+work="/tmp/grub-$CRUSOE_GRUB_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/grub-$CRUSOE_GRUB_VERSION"
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+# GRUB's low-level boot code must use its upstream target flags.
+unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS
+
+"$src/configure" \
+  --prefix=/usr \
+  --sysconfdir=/etc \
+  --with-platform=pc \
+  --disable-efiemu \
+  --disable-nls \
+  --disable-werror
+
+make -j"$(nproc)"
+make install
+
+grub_platform_dir=/usr/lib/grub/i386-pc
+for image in boot.img diskboot.img kernel.img modinfo.sh normal.mod ext2.mod; do
+  if [[ ! -s "$grub_platform_dir/$image" ]]; then
+    echo "grub: installation did not provide $grub_platform_dir/$image" >&2
+    exit 1
+  fi
+done
+for tool in grub-install grub-mkimage grub-probe grub-bios-setup; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "grub: installation did not provide $tool" >&2
+    exit 1
+  fi
+done
+
+rm -rf "$work"

@@ -1,0 +1,92 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+cd "$(dirname "$0")"
+source ../versions
+
+target_root=/mnt
+boot_dir="$target_root/boot"
+grub_install=$(command -v grub-install || true)
+
+if [[ -z "$grub_install" ]]; then
+  echo "grub: builder grub-install is missing; run /bootstrap/inchroot/grub first" >&2
+  exit 1
+fi
+if [[ ! -d /usr/lib/grub/i386-pc ]]; then
+  echo "grub: builder i386-pc images are missing; run /bootstrap/inchroot/grub first" >&2
+  exit 1
+fi
+kernel_localversion=$(sed -n 's/^CONFIG_LOCALVERSION="\([^"]*\)"$/\1/p' kernel.config)
+if [[ -z "$kernel_localversion" ]]; then
+  echo "grub: cannot read CONFIG_LOCALVERSION from kernel.config" >&2
+  exit 1
+fi
+if grep -q '^CONFIG_LOCALVERSION_AUTO=y$' kernel.config; then
+  echo "grub: CONFIG_LOCALVERSION_AUTO must be disabled for the versioned kernel path" >&2
+  exit 1
+fi
+kernel_release="$CRUSOE_LINUX_VERSION$kernel_localversion"
+kernel_image="$boot_dir/vmlinuz-$kernel_release"
+if [[ ! -s "$kernel_image" ]]; then
+  echo "grub: target kernel image is missing: $kernel_image; run /bootstrap/bootable/kernel first" >&2
+  exit 1
+fi
+
+root_partition=$(awk '$2 == "/mnt" { print $1; exit }' /proc/mounts)
+if [[ -z "$root_partition" || ! -b "$root_partition" ]]; then
+  echo "grub: cannot identify the block device mounted at /mnt" >&2
+  exit 1
+fi
+
+partition_name=${root_partition##*/}
+partition_sysfs="/sys/class/block/$partition_name"
+if [[ ! -r "$partition_sysfs/partition" ]]; then
+  echo "grub: /mnt is not mounted from a disk partition: $root_partition" >&2
+  exit 1
+fi
+boot_disk_name=$(basename "$(dirname "$(readlink -f "$partition_sysfs")")")
+boot_disk="/dev/$boot_disk_name"
+if [[ ! -b "$boot_disk" ]]; then
+  echo "grub: cannot identify the whole disk containing $root_partition" >&2
+  exit 1
+fi
+
+root_device=$(readlink -f "$root_partition")
+root_uuid=
+for uuid_link in /dev/disk/by-uuid/*; do
+  if [[ -L "$uuid_link" && "$(readlink -f "$uuid_link")" == "$root_device" ]]; then
+    root_uuid=${uuid_link##*/}
+    break
+  fi
+done
+if [[ -z "$root_uuid" ]]; then
+  echo "grub: cannot find a UUID for $root_partition under /dev/disk/by-uuid" >&2
+  exit 1
+fi
+
+install -d -m 0755 "$boot_dir/grub"
+cat > "$boot_dir/grub/grub.cfg" <<EOF
+set default=0
+set timeout=5
+
+search --no-floppy --fs-uuid --set=root $root_uuid
+
+menuentry 'Crusoe Linux $kernel_release' {
+  linux /boot/vmlinuz-$kernel_release root=UUID=$root_uuid rw rootwait console=tty0
+}
+EOF
+chmod 0644 "$boot_dir/grub/grub.cfg"
+
+# Install GRUB's BIOS boot code and prepare its target modules and core image.
+printf 'grub: installing BIOS boot code to %s for target root %s; writes MBR and embedding area\n' \
+  "$boot_disk" "$root_partition" >&2
+"$grub_install" \
+  --target=i386-pc \
+  --boot-directory="$boot_dir" \
+  "$boot_disk"
+
+if [[ ! -s "$boot_dir/grub/i386-pc/core.img" ]]; then
+  echo "grub: installation did not create $boot_dir/grub/i386-pc/core.img" >&2
+  exit 1
+fi

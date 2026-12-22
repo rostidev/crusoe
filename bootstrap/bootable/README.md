@@ -1,6 +1,6 @@
 # Build the foundation for Crusoe's first bootable system
 
-Scripts in this directory run inside the builder chroot and build the foundation for Crusoe's first x86_64 target system under `/mnt`. That target will later be used to build Crusoe's RPM packages. The current stage creates the root layout and installs the kernel; it does not yet install the bootloader or the userspace needed to boot, so the target is not bootable yet.
+Scripts in this directory run inside the builder chroot and build the foundation for Crusoe's first x86_64 target system under `/mnt`. That target will later be used to build Crusoe's RPM packages. The stage creates the root layout, installs the kernel, and installs and configures GRUB for BIOS boot. The target still needs a shell before it can complete a boot.
 
 Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder filesystem. Scripts in this directory build the separate target under `/mnt`.
 
@@ -18,9 +18,12 @@ For example, that install step writes to `/mnt/usr`; after booting the target sy
 
 ## Current test disk
 
-The current test disk is `/dev/vdb`. It has an MBR partition table and one ext4 partition, `/dev/vdb1`, with the MBR boot flag set. The partition is mounted at `/mnt` while installing the target. Fedora remains on its separate disk. The plan is to choose which disk to start from using the firmware boot menu or boot order.
+The current test disk is `/dev/vdb`. It has an MBR partition table and one ext4 partition, `/dev/vdb1`, mounted at `/mnt` while installing the target. Fedora remains on its separate disk. The plan is to choose which disk to start from using the firmware boot menu or boot order.
 
-The bootloader has not been selected yet. The partition layout can be revisited if the chosen bootloader needs a different arrangement.
+GRUB 2.16 is selected for BIOS boot. Its MBR installation needs free embedding
+space between the MBR and the first partition. Before installing GRUB to the
+disk, verify that `/dev/vdb1` starts at least 2000 sectors from the start of
+`/dev/vdb` (normally 2048 sectors on a 1 MiB-aligned disk).
 
 ## What the target system needs
 
@@ -47,7 +50,7 @@ The builder already contains the compiler, libraries, and many common commands. 
 - **kmod:** loading kernel modules
 - **e2fsprogs:** tools for checking and maintaining the ext4 filesystem
 - **util-linux:** tools such as `mount`, `blkid`, and `agetty`
-- **Bootloader:** not selected yet; it must support the intended firmware mode and disk layout
+- **Bootloader:** GRUB 2.16 for BIOS and MBR, installed to the test disk by the bootable stage
 - **Shadow:** local user and password management
 - **Time zone data and CA certificates**
 
@@ -113,7 +116,12 @@ needs kmod's `depmod` to generate module dependency indexes. The full builder
 stage runs these steps in dependency order. Running `/bootstrap/build` with no
 options, or with both `--inchroot` and `--bootable`, runs both stages.
 
-The target steps first create its base directories under `/mnt`, then the kernel step fetches or reuses the cached Linux source archive, exports userspace headers, and builds the kernel from one source extraction.
+The target steps first create its base directories under `/mnt`, then the
+kernel step fetches or reuses the cached Linux source archive, exports userspace
+headers, and builds the kernel from one source extraction. The GRUB step follows
+the kernel step, writes a UUID-based `grub.cfg`, prepares the BIOS GRUB files
+under `/mnt/boot/grub`, and installs GRUB's boot code to the whole disk
+containing the partition mounted at `/mnt`.
 
 The checked-in `kernel.config` starts from the kernel's x86_64 default and enables built-in virtio disk and network drivers, ext4, MBR partition support, IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution for the planned multilib system. The built-in root-storage and network drivers are available before any modules are loaded, without an initramfs. Userspace will still need to configure the network. The script installs the kernel image, modules, configuration, and `System.map` under `/mnt`.
 
@@ -123,6 +131,25 @@ The inchroot stage installs kmod in the builder, so `modules_install` runs
 installation to load modules at runtime.
 
 The kernel step removes the `build` link created by `modules_install` because it points into the temporary kernel build tree, which the script deletes. Building external kernel modules will require a separate kernel development tree.
+
+The GRUB menu entry includes the kernel release, for example,
+`Crusoe Linux 7.3.10-crusoe`, and loads the matching image
+`/boot/vmlinuz-7.3.10-crusoe`. The image name uses `CRUSOE_LINUX_VERSION` from
+`bootstrap/versions` and `CONFIG_LOCALVERSION` from `kernel.config`; the GRUB
+step checks that the matching image exists. It does not pass `init=`, so the
+kernel uses its normal init fallback and tries `/bin/sh` if no init program is
+installed. The target cannot complete startup until that shell and its runtime
+libraries exist.
+
+The bootable GRUB step runs `grub-install` for the whole disk containing the
+partition mounted at `/mnt`. It reports the detected disk, then writes GRUB's
+BIOS boot code to that disk's MBR and embedding area on every run. For the
+current layout, the target is `/dev/vdb1` on `/dev/vdb`. Before running the
+stage, make sure `/mnt` is mounted from the Crusoe test partition; the script
+prints the detected whole disk immediately before invoking `grub-install`.
+GRUB recommends at least 1000 KiB between the MBR and the first partition for
+BIOS embedding. See the
+[GRUB BIOS installation guidance](https://www.gnu.org/software/grub/manual/grub/grub.html#BIOS-installation).
 
 The target uses a merged-`/usr` layout. Its top-level paths point into `/usr`:
 
@@ -135,7 +162,7 @@ The skeleton also links `/var/run` and `/var/lock` to their runtime locations un
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 
-The remaining target setup includes `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. The kernel stage already installs the kernel under `/mnt/boot`. Once a bootloader is selected, install and configure it for the target disk.
+The remaining target setup includes `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. The kernel stage installs the kernel under `/mnt/boot`; the GRUB stage installs its menu, BIOS files, and disk boot code. The target still needs userspace before the kernel can start a shell.
 
 ## References
 
