@@ -17,9 +17,12 @@ make_dirs() {
 
 # Base directories and mount points for the installed system.
 make_dirs 0755 \
-  boot dev etc home media mnt opt proc root run srv sys tmp usr var \
+  boot dev etc home media mnt opt proc run srv sys usr var \
   usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/local usr/sbin usr/share \
-  var/cache var/lib var/log var/spool var/tmp
+  var/cache var/lib var/log var/spool
+
+make_dirs 0700 root
+make_dirs 1777 tmp var/tmp
 
 # Compatibility paths for the merged-/usr layout.
 ln -sfnT usr/bin "$target_root/bin"
@@ -30,6 +33,3 @@ ln -sfnT usr/lib64 "$target_root/lib64"
 # Compatibility paths for runtime data.
 ln -sfnT ../run "$target_root/var/run"
 ln -sfnT ../run/lock "$target_root/var/lock"
-
-chmod 0700 "$target_root/root"
-chmod 1777 "$target_root/tmp" "$target_root/var/tmp"

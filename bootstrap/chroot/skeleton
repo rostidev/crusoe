@@ -25,6 +25,7 @@ make_dirs 0755 \
   usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share \
   bootstrap bootstrap/bootable bootstrap/inchroot bootstrap/sources
 
+make_dirs 0700 root
 make_dirs 1777 tmp
 
 # Give UID 0 a name for tools that resolve the current user.
