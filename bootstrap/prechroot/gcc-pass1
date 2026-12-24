@@ -55,7 +55,7 @@ LDFLAGS="-Wl,--enable-new-dtags" \
   --enable-languages=c,c++ \
   --enable-nls \
   --disable-shared \
-  --disable-multilib \
+  --disable-multiarch \
   --disable-threads \
   --disable-libatomic \
   --disable-libgomp \

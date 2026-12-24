@@ -27,7 +27,6 @@ PKG_CONFIG_PATH="$CROSS/lib64/pkgconfig" \
   --with-zstd \
   --disable-nls \
   --disable-werror \
-  --disable-multilib \
   --disable-gprofng \
   --enable-plugins \
   --enable-new-dtags \

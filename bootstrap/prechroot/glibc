@@ -15,16 +15,15 @@ cd "$work"
 tar xf "$tarball"
 
 src="glibc-$CRUSOE_GLIBC_VERSION"
-mkdir -p build
-cd build
-
 sysroot=$(get_target_sysroot)
+build_triplet=$(sh "$src/scripts/config.guess")
 
-build_triplet=$(sh "../$src/scripts/config.guess")
+mkdir -p build64
+cd build64
 
 BUILD_CC=gcc \
-CC="$TARGET-gcc" \
-CXX="$TARGET-g++" \
+CC="$TARGET-gcc -m64" \
+CXX="$TARGET-g++ -m64" \
 AR="$TARGET-ar" \
 RANLIB="$TARGET-ranlib" \
 "../$src/configure" \
@@ -37,7 +36,37 @@ RANLIB="$TARGET-ranlib" \
   --disable-static-c++-link-check
 
 make -j"$(nproc)"
-make install DESTDIR="$sysroot"
 
-# workaround GCC's utterly idiotic requirement for supporting 64bit with multilib disabled
-mkdir -p "$sysroot/lib" "$sysroot/usr/lib"
+cd "$work"
+mkdir -p build32
+cd build32
+
+BUILD_CC=gcc \
+CC="$TARGET-gcc -m32" \
+CXX="$TARGET-g++ -m32" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --prefix=/usr \
+  --host="$TARGET32" \
+  --build="$build_triplet" \
+  --with-headers="$sysroot/usr/include" \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
+  --disable-werror \
+  --disable-static-c++-link-check
+
+make -j"$(nproc)"
+
+# Install 32-bit first; the 64-bit install then replaces shared files with
+# 64-bit versions while leaving 32-bit-only files in place.
+make -C "$work/build32" DESTDIR="$sysroot" install
+make -C "$work/build64" DESTDIR="$sysroot" install
+
+if [[ ! -s "$sysroot/lib/ld-linux.so.2" ]]; then
+  echo "glibc: 32-bit dynamic loader was not installed in the cross sysroot" >&2
+  exit 1
+fi
+if [[ ! -s "$sysroot/lib64/ld-linux-x86-64.so.2" ]]; then
+  echo "glibc: 64-bit dynamic loader was not installed in the cross sysroot" >&2
+  exit 1
+fi

@@ -16,19 +16,62 @@ mkdir -p "$work"
 tar xf "$tarball" -C "$work"
 
 src="$work/glibc-$CRUSOE_GLIBC_VERSION"
-build="$work/build"
-mkdir -p "$build"
-cd "$build"
-
 host_triplet=$(gcc -dumpmachine)
+if [[ "$host_triplet" != x86_64-* ]]; then
+  echo "glibc: unsupported builder compiler target '$host_triplet'" >&2
+  exit 1
+fi
+build_triplet=$host_triplet
+target32="i686-${host_triplet#x86_64-}"
 
+build64="$work/build64"
+mkdir -p "$build64"
+cd "$build64"
+
+BUILD_CC=gcc \
+CC="gcc -m64" \
+CXX="g++ -m64" \
 "$src/configure" \
   --prefix=/usr \
+  --build="$build_triplet" \
   --host="$host_triplet" \
   --enable-kernel="$CRUSOE_LINUX_VERSION" \
   --disable-werror
 
 make -j"$(nproc)"
-make install
+
+build32="$work/build32"
+mkdir -p "$build32"
+cd "$build32"
+
+BUILD_CC=gcc \
+CC="gcc -m32" \
+CXX="g++ -m32" \
+"$src/configure" \
+  --prefix=/usr \
+  --build="$build_triplet" \
+  --host="$target32" \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
+  --disable-werror
+
+make -j"$(nproc)"
+
+# Install 32-bit first; the 64-bit install then replaces shared files with
+# 64-bit versions while leaving 32-bit-only files in place.
+# A nonempty DESTDIR skips glibc's test-installation.pl check, which can fail
+# when it tries to link test-only NSS modules. DESTDIR=/ keeps the installation
+# rooted in this chroot. See the bug report:
+# https://sourceware.org/bugzilla/show_bug.cgi?id=21911
+make -C "$build32" DESTDIR=/ install
+make -C "$build64" DESTDIR=/ install
+
+if [[ ! -s /lib/ld-linux.so.2 ]]; then
+  echo "glibc: 32-bit dynamic loader was not installed in the builder root" >&2
+  exit 1
+fi
+if [[ ! -s /lib64/ld-linux-x86-64.so.2 ]]; then
+  echo "glibc: 64-bit dynamic loader was not installed in the builder root" >&2
+  exit 1
+fi
 
 rm -rf "$work"

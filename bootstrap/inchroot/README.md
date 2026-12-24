@@ -1,6 +1,11 @@
 # Prepare the builder chroot
 
-Scripts in this directory run inside the builder chroot at `var/chroot`. They rebuild or extend the builder filesystem. The builder uses the same merged-`/usr` layout as the target. Glibc's runtime libraries are installed under `/usr/lib64` and are also available through the `/lib64` compatibility symlink.
+Scripts in this directory run inside the builder chroot at `var/chroot`. They
+rebuild or extend the builder filesystem. The builder and target use the same
+merged-`/usr` multilib layout: 32-bit libraries are installed under `/usr/lib`,
+64-bit libraries under `/usr/lib64`, and the matching `/lib` paths point into
+those directories. GCC supports the x86_64 and 32-bit x86 ABIs (`-m64` and
+`-m32`); x32 is not enabled.
 
 ## What this stage does
 
@@ -10,16 +15,17 @@ The initial tools remain available while their replacements are built. The steps
 
 1. Install Linux userspace headers and zlib, then build ncurses. Ncurses provides terminal handling and terminfo data for the builder, as well as pkg-config files for later builds.
 2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
-3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf. Flex and bc
-   are used by kernel builds. M4, Bison, Flex, bc, and pkgconf are also used
-   when building other software. The pkgconf build provides the `pkg-config`
-   command name.
+3. Rebuild Binutils with x86_64 and 32-bit x86 ELF support, then build M4,
+   Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds. M4, Bison,
+   Flex, bc, and pkgconf are also used when building other software. The
+   pkgconf build provides the `pkg-config` command name.
 4. Build OpenSSL and bzip2. OpenSSL uses Perl and Text::Template 1.61 from its
    pinned CPAN archive. Bzip2 provides the command-line tools that `tar` uses to
    unpack elfutils' `.tar.bz2` source archive, plus the header and libraries that
    Python's `bz2` module needs.
-5. Build Python, then rebuild glibc and GCC. Glibc's build requires Python.
-   Building Python after OpenSSL and bzip2 enables its `ssl` and `bz2` modules.
+5. Build Python, then rebuild glibc for both ABIs and rebuild GCC with the
+   matching multilib layout. Glibc's build requires Python. Building Python
+   after OpenSSL and bzip2 enables its `ssl` and `bz2` modules.
 6. Build elfutils for `libelf`, which the kernel's `objtool` build tool needs.
 7. Build kmod for the builder's `depmod`; `modules_install` uses it to generate
    module dependency indexes under the target root at `/mnt`. The kmod build
@@ -46,11 +52,12 @@ just to run the kernel.
 The bzip2 build applies an upstream fix to `bzip2recover` that is missing from
 the pinned 1.0.8 release.
 
-The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects GCC's bootstrap build, not the default language mode of the installed `g++`.
+The GCC rebuild uses C++17 for its first bootstrap stage because the bundled ISL 0.28 build includes a C++17 test. A small local patch changes GCC's stage-one `-std=c++14` setting to `-std=c++17` in both `configure.ac` and the generated `configure` script. This affects GCC's bootstrap build, not the default language mode of the installed `g++`. GCC's multilib configuration maps `-m32` to `/usr/lib` and the native x86_64 ABI to `/usr/lib64`; no local patch changes those paths.
 
 The builder's Python is installed with its shared library so it can run with the builder's dynamic linker. Its `ssl` and `bz2` modules use the builder's OpenSSL and bzip2 libraries. Optional modules that need other libraries not present in the builder are omitted. Python's test modules and `pip` are not installed.
 
-The builder skeleton includes a root user and group entry so tools can resolve UID 0.
+The builder skeleton includes root user and group entries, plus `/root` with
+mode `0700` to match the account's home directory.
 
 OpenSSL and its headers are installed in the builder because Kbuild's `certs/extract-cert` host tool links against `libcrypto`. The OpenSSL install also provides its default configuration at `/etc/ssl/openssl.cnf`. The OpenSSL step installs Text::Template 1.61 with Perl's module build system, so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL is not installed into the separate target under `/mnt` by this stage.
 

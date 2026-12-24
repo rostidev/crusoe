@@ -15,14 +15,14 @@ cd "$work"
 tar xf "$tarball"
 
 src="glibc-$CRUSOE_GLIBC_VERSION"
-mkdir -p build
-cd build
+build_triplet=$(sh "$src/scripts/config.guess")
 
-build_triplet=$(sh "../$src/scripts/config.guess")
+mkdir -p build64
+cd build64
 
 BUILD_CC=gcc \
-CC="$TARGET-gcc --sysroot=$CHROOT" \
-CXX="$TARGET-g++ --sysroot=$CHROOT" \
+CC="$TARGET-gcc -m64 --sysroot=$CHROOT" \
+CXX="$TARGET-g++ -m64 --sysroot=$CHROOT" \
 AR="$TARGET-ar" \
 RANLIB="$TARGET-ranlib" \
 "../$src/configure" \
@@ -35,4 +35,37 @@ RANLIB="$TARGET-ranlib" \
   --disable-static-c++-link-check
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+
+cd "$work"
+mkdir -p build32
+cd build32
+
+BUILD_CC=gcc \
+CC="$TARGET-gcc -m32 --sysroot=$CHROOT" \
+CXX="$TARGET-g++ -m32 --sysroot=$CHROOT" \
+AR="$TARGET-ar" \
+RANLIB="$TARGET-ranlib" \
+"../$src/configure" \
+  --prefix=/usr \
+  --host="$TARGET32" \
+  --build="$build_triplet" \
+  --with-headers="$CHROOT/usr/include" \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
+  --disable-werror \
+  --disable-static-c++-link-check
+
+make -j"$(nproc)"
+
+# Install 32-bit first; the 64-bit install then replaces shared files with
+# 64-bit versions while leaving 32-bit-only files in place.
+make -C "$work/build32" DESTDIR="$CHROOT" install
+make -C "$work/build64" DESTDIR="$CHROOT" install
+
+if [[ ! -s "$CHROOT/lib/ld-linux.so.2" ]]; then
+  echo "glibc: 32-bit dynamic loader was not installed in the builder root" >&2
+  exit 1
+fi
+if [[ ! -s "$CHROOT/lib64/ld-linux-x86-64.so.2" ]]; then
+  echo "glibc: 64-bit dynamic loader was not installed in the builder root" >&2
+  exit 1
+fi

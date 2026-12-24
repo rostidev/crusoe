@@ -35,7 +35,6 @@ RANLIB="$TARGET-ranlib" \
   --with-zstd \
   --disable-nls \
   --disable-werror \
-  --disable-multilib \
   --disable-gprofng \
   --enable-plugins \
   --enable-new-dtags \

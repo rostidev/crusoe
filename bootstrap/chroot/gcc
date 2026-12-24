@@ -63,7 +63,7 @@ CXX_FOR_TARGET="$TARGET-g++ --sysroot=$CHROOT" \
   --enable-languages=c,c++ \
   --enable-nls \
   --enable-threads=posix \
-  --disable-multilib \
+  --disable-multiarch \
   --disable-bootstrap
 
 make -j"$(nproc)"

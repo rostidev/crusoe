@@ -31,7 +31,6 @@ export ZSTD_LIBS="-L/usr/lib64 -lzstd"
   --with-system-zlib \
   --with-zstd \
   --disable-nls \
-  --disable-multilib \
   --disable-gprofng \
   --enable-plugins \
   --enable-new-dtags \

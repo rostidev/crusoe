@@ -53,7 +53,7 @@ LDFLAGS="-Wl,--enable-new-dtags" \
   --enable-languages=c,c++ \
   --enable-nls \
   --enable-threads=posix \
-  --disable-multilib
+  --disable-multiarch
 
 # Build host tools separately so target libraries don't inherit this path.
 LD_RUN_PATH="$CROSS/lib64" make -j"$(nproc)" all-gcc

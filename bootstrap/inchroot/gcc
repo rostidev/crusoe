@@ -56,7 +56,7 @@ triplet=$(gcc -dumpmachine)
   --target="$triplet" \
   --prefix=/usr \
   --enable-languages=c,c++ \
-  --disable-multilib
+  --disable-multiarch
 
 make -j"$(nproc)"
 make install

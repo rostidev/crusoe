@@ -15,10 +15,17 @@ Run this on the Fedora host:
 
 The main outputs are:
 
-- `var/cross` holds a cross-compiler. It runs on Fedora and produces programs for Crusoe.
-- `var/chroot` is the initial builder environment. The scripts in `bootstrap/chroot/` use the cross-compiler to install its first set of tools.
+- `var/cross` holds a cross-compiler and Crusoe sysroot. It runs on Fedora and
+  produces both x86_64 and 32-bit x86 programs for Crusoe.
+- `var/chroot` is the initial builder environment. The scripts in
+  `bootstrap/chroot/` use the cross-compiler to install its first set of tools.
 
-The initial builder includes Bash, glibc, GCC, Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Curl uses wolfSSL for HTTPS. The kernel-header install step uses the builder's `rsync`. Package versions and build options are in `bootstrap/versions` and the scripts under `bootstrap/chroot/`.
+The initial builder includes Bash, 64-bit and 32-bit glibc, multilib GCC,
+Binutils, GNU Make, common shell tools, `rsync`, wolfSSL, and curl. Most
+builder programs are 64-bit; the 32-bit libraries let its compiler link 32-bit
+x86 programs. Curl uses wolfSSL for HTTPS. The kernel-header install step uses
+the builder's `rsync`. Package versions and build options are in
+`bootstrap/versions` and the scripts under `bootstrap/chroot/`.
 
 The builder also installs a Crusoe Readline configuration for Bash: Delete removes the character under the cursor, and the up and down arrows search command history.
 
@@ -29,6 +36,11 @@ sudo dnf install autoconf automake libtool
 ```
 
 Each host-side run of `./bootstrap/build` removes and recreates `var/cross` and `var/chroot`. Exit the builder chroot before starting another host build.
+
+Adopting this multilib toolchain requires a fresh host-side `./bootstrap/build`
+so the cross compiler, sysroot, and initial builder all contain both ABIs. An
+in-chroot `--inchroot` run cannot add the missing 32-bit compiler and libc to
+an older single-ABI builder.
 
 ## Enter the builder chroot
 
@@ -72,7 +84,29 @@ build only the target foundation. The build order and components for each stage
 are documented in [inchroot/README.md](inchroot/README.md) and
 [bootable/README.md](bootable/README.md).
 
-The builder and target use the same merged-`/usr` layout. The target README describes its paths and planned 32-bit and 64-bit library locations.
+## Multilib layout
+
+Crusoe supports the x86_64 ABI and the 32-bit x86 ABI (`-m64` and `-m32`). It
+does not build the x32 ABI. The primary programs remain 64-bit; packages add
+32-bit libraries when needed by 32-bit software.
+
+The 32-bit glibc build uses the `i686-crusoe-linux-gnu` host triplet. GCC uses
+the `x86_64-crusoe-linux-gnu` target triplet and selects the 32-bit x86 ABI
+with `-m32`.
+
+Both the builder and target use a merged-`/usr` layout. The 32-bit libraries
+and loader are under `/usr/lib` and `/lib/ld-linux.so.2`; 64-bit libraries are
+under `/usr/lib64` and the loader is `/lib64/ld-linux-x86-64.so.2`. `/lib` and
+`/lib64` point into their matching `/usr` directories. GCC's multilib mapping
+uses the same paths.
+
+Multilib starts with the prechroot cross toolchain: GCC Pass 1 can generate
+both ABIs, glibc is built for both, and the complete cross GCC is built after
+both libc variants are installed. The chroot and inchroot toolchains follow
+that ABI layout; later target compiler builds will use it too. The Fedora host
+userspace does not need 32-bit
+development libraries for these cross builds. Its kernel must support running
+32-bit programs only when a build step executes 32-bit test programs.
 
 Tools installed in the builder do not automatically become part of the target. The builder's curl is available for in-chroot downloads; the target will need its own curl if it is to download sources after booting.
 
@@ -93,7 +127,9 @@ The current disk layout and boot plan are described in `bootstrap/bootable/READM
 ## Build files
 
 - `var/cache` stores downloaded source archives and patches.
-- `var/cross` stores the host-side cross-compiler and the Crusoe sysroot: the headers and libraries it uses when building Crusoe programs.
+- `var/cross` stores the host-side multilib cross-compiler and Crusoe sysroot:
+  the headers and 32-bit and 64-bit libraries it uses when building Crusoe
+  programs.
 - `var/chroot` is the builder filesystem used for in-chroot work. Its `/tmp`
   is writable by all users and has the sticky bit set for temporary build
   files.
