@@ -31,4 +31,4 @@ RANLIB="$TARGET-ranlib" \
   --without-guile
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+make DESTDIR="$CHROOT" install

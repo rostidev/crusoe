@@ -33,4 +33,4 @@ RANLIB="$TARGET-ranlib" \
   --disable-benchmark
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+make DESTDIR="$CHROOT" install

@@ -30,4 +30,4 @@ RANLIB="$TARGET-ranlib" \
   --enable-install-program=hostname
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+make DESTDIR="$CHROOT" install

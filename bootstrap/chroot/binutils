@@ -43,4 +43,4 @@ RANLIB="$TARGET-ranlib" \
 
 # Keep the native tools and linker scripts in the standard /usr locations.
 make tooldir=/usr -j"$(nproc)"
-make tooldir=/usr install DESTDIR="$CHROOT"
+make tooldir=/usr DESTDIR="$CHROOT" install

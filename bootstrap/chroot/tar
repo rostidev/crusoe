@@ -29,4 +29,4 @@ RANLIB="$TARGET-ranlib" \
   --prefix=/usr
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+make DESTDIR="$CHROOT" install

@@ -67,4 +67,4 @@ CXX_FOR_TARGET="$TARGET-g++ --sysroot=$CHROOT" \
   --disable-bootstrap
 
 make -j"$(nproc)"
-make install DESTDIR="$CHROOT"
+make DESTDIR="$CHROOT" install
