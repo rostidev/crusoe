@@ -21,12 +21,10 @@ cd "$src"
 ./configure \
   --prefix=/usr \
   --libdir=/usr/lib64 \
-  --mandir=/usr/share/man \
   --with-shared \
   --with-termlib \
   --enable-pc-files \
   --with-pkg-config-libdir=/usr/lib64/pkgconfig \
-  --enable-widec \
   --without-debug \
   --without-ada \
   --without-cxx-binding
