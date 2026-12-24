@@ -1,6 +1,10 @@
 # Build the foundation for Crusoe's first bootable system
 
-Scripts in this directory run inside the builder chroot and build the foundation for Crusoe's first x86_64 target system under `/mnt`. That target will later be used to build Crusoe's RPM packages. The stage creates the root layout, installs the kernel, and installs and configures GRUB for BIOS boot. The target still needs a shell before it can complete a boot.
+Scripts in this directory run inside the builder chroot and build the
+foundation for Crusoe's first x86_64 target system under `/mnt`. This stage
+installs the kernel, 64-bit and 32-bit glibc, ncurses, Bash, and GRUB for BIOS
+boot. With no init program installed, the kernel falls back to `/bin/sh`, which
+is Bash. The target also needs Dinit and other services for a normal boot.
 
 Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder filesystem. Scripts in this directory build the separate target under `/mnt`.
 
@@ -31,12 +35,19 @@ Crusoe has selected **Dinit** as its init and service manager for the first boot
 
 ### Tools for building software and RPMs
 
+This is the planned target toolset. The current bootable stage installs the
+kernel, both glibc ABIs, ncurses, Bash, and GRUB; later steps will install the
+remaining build and system packages.
+
 The target needs versions of these tools that run on Crusoe, so it can build software and RPM packages:
 
 - **Compiler and linker:** GCC for C and C++, Binutils, and GNU Make
 - **Basic commands:** Bash, Coreutils, Sed, Grep, Gawk, Findutils, and Diffutils
 - **Working with source:** Patch, Tar, Gzip, XZ Utils, Zstandard, and PCRE2 for Grep's `-P` support
-- **C library:** glibc and its runtime libraries
+- **C library:** 64-bit and 32-bit glibc, their runtime libraries, and both
+  dynamic loaders
+- **Terminal support:** 64-bit and 32-bit ncurses libraries and the terminfo
+  database used by terminal programs
 - **Linux userspace headers:** exported from the kernel source with `headers_install`. These let programs and libraries use the Linux kernel interface. The bootable kernel step installs them alongside the kernel image and modules. The header install uses `rsync` from the builder chroot; the target does not need it for this step.
 - **System inspection:** procps-ng
 
@@ -55,6 +66,21 @@ The builder already contains the compiler, libraries, and many common commands. 
 - **Time zone data and CA certificates**
 
 The first bootable system is intended to start without an initramfs: the kernel will include the storage and ext4 drivers it needs to mount the root filesystem directly. An initramfs can be added later if the boot setup needs early userspace, for example for encrypted root, LVM, RAID, or drivers loaded as modules.
+
+## Multilib ABI layout
+
+The target supports the x86_64 ABI and the 32-bit x86 ABI. The 32-bit loader
+is available at `/lib/ld-linux.so.2`, with its libraries under `/usr/lib`.
+The 64-bit loader is `/lib64/ld-linux-x86-64.so.2`, with its libraries under
+`/usr/lib64`. The merged-`/usr` links in the target skeleton provide both
+loader paths. The kernel configuration enables `CONFIG_IA32_EMULATION` so the
+kernel can run 32-bit programs. The x32 ABI is not enabled.
+
+The initial system programs, including Bash, are 64-bit. This foundation also
+installs 32-bit glibc and ncurses. Other 32-bit programs need matching 32-bit
+copies of any additional shared libraries they use. The target's multilib GCC,
+Binutils, and compiler runtimes will be added in later target steps, before it
+is used as a complete 32-bit RPM build environment.
 
 ### Ethernet and SSH access
 
@@ -107,21 +133,31 @@ The in-chroot entry point `/bootstrap/build` runs builder rebuild steps before t
 /bootstrap/build --bootable
 ```
 
-If the builder does not yet have these tools, run `/bootstrap/build --inchroot`
-before using `--bootable`. This builds OpenSSL and zlib and installs kmod with
-support for compressed modules; XZ and Zstandard are already present in the
-initial builder. Bzip2 lets `tar` unpack elfutils' source archive, the kernel
-build needs elfutils' `libelf` library for `objtool`, and `modules_install`
-needs kmod's `depmod` to generate module dependency indexes. The full builder
-stage runs these steps in dependency order. Running `/bootstrap/build` with no
-options, or with both `--inchroot` and `--bootable`, runs both stages.
+The builder must have the multilib GCC and glibc installed by the host-side
+`./bootstrap/build`. That build creates both ABIs in the cross toolchain and
+initial builder; an older single-ABI builder cannot be converted by
+`--inchroot` alone. Once the builder has that baseline, run
+`/bootstrap/build --inchroot` if its later-stage dependencies need rebuilding.
+That stage builds OpenSSL and zlib, installs kmod with support for compressed
+modules, and builds elfutils' `libelf` for the kernel's `objtool`. The initial
+builder already has XZ and Zstandard, and Bzip2 lets `tar` unpack elfutils'
+source archive. `modules_install` uses the builder's kmod `depmod` to create
+module dependency indexes. Running `/bootstrap/build` with no options, or with
+both `--inchroot` and `--bootable`, runs both stages.
 
-The target steps first create its base directories under `/mnt`, then the
-kernel step fetches or reuses the cached Linux source archive, exports userspace
-headers, and builds the kernel from one source extraction. The GRUB step follows
-the kernel step, writes a UUID-based `grub.cfg`, prepares the BIOS GRUB files
-under `/mnt/boot/grub`, and installs GRUB's boot code to the whole disk
-containing the partition mounted at `/mnt`.
+The target steps first create its base directories under `/mnt`. The kernel
+step exports userspace headers and builds the kernel from one source
+extraction. The glibc and ncurses steps each build separate 64-bit and 32-bit
+variants, installing 32-bit first and 64-bit second so shared headers and
+utilities come from the native ABI while 32-bit-only libraries remain
+installed. Ncurses also installs the terminfo database. Bash is built for
+64-bit and installed as `/bin/sh`; its target `libtinfo` dependency is in
+place before Bash is built. The GRUB step uses the target filesystem UUID to
+find its boot files and the partition UUID as the kernel's root-device
+argument. Its kernel command line includes `nomodeset` so the current QEMU
+VirtIO GPU leaves the firmware text console available during the shell-only
+boot. It prepares the BIOS GRUB files under `/mnt/boot/grub` and installs
+GRUB's boot code to the whole disk containing the partition mounted at `/mnt`.
 
 The checked-in `kernel.config` starts from the kernel's x86_64 default and enables built-in virtio disk and network drivers, ext4, MBR partition support, IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution for the planned multilib system. The built-in root-storage and network drivers are available before any modules are loaded, without an initramfs. Userspace will still need to configure the network. The script installs the kernel image, modules, configuration, and `System.map` under `/mnt`.
 
@@ -138,8 +174,8 @@ The GRUB menu entry includes the kernel release, for example,
 `bootstrap/versions` and `CONFIG_LOCALVERSION` from `kernel.config`; the GRUB
 step checks that the matching image exists. It does not pass `init=`, so the
 kernel uses its normal init fallback and tries `/bin/sh` if no init program is
-installed. The target cannot complete startup until that shell and its runtime
-libraries exist.
+installed. The bootable stage installs Bash and its runtime dependencies at
+that path. The target still needs Dinit and services for a normal boot.
 
 The bootable GRUB step runs `grub-install` for the whole disk containing the
 partition mounted at `/mnt`. It reports the detected disk, then writes GRUB's
@@ -156,13 +192,15 @@ The target uses a merged-`/usr` layout. Its top-level paths point into `/usr`:
 - `/bin` → `/usr/bin`; `/sbin` → `/usr/sbin`
 - `/lib` → `/usr/lib`; `/lib64` → `/usr/lib64`
 
-`/usr/bin` and `/usr/sbin` remain separate directories. `/usr/lib` and `/usr/lib64` also remain separate; Crusoe plans to use them for 32-bit and 64-bit libraries, respectively. The current bootstrap does not install 32-bit libraries yet. `/usr` remains on the root filesystem.
+`/usr/bin` and `/usr/sbin` remain separate directories. `/usr/lib` and
+`/usr/lib64` remain separate for 32-bit and 64-bit libraries, respectively.
+`/usr` remains on the root filesystem.
 
 The skeleton also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 
-The remaining target setup includes `/etc/fstab`, a hostname and OS-release data, wired-network configuration, resolver setup, an administrator account, SSH configuration, and enabled boot, network, and SSH services. The kernel stage installs the kernel under `/mnt/boot`; the GRUB stage installs its menu, BIOS files, and disk boot code. The target still needs userspace before the kernel can start a shell.
+The remaining target setup includes `/etc/fstab`, a hostname and OS-release data, wired-network configuration, an administrator account, SSH configuration, and enabled boot, network, and SSH services. Later build steps will add the target's full multilib toolchain and the packages needed to build RPMs. The kernel stage installs the kernel under `/mnt/boot`; the GRUB stage installs its menu, BIOS files, and disk boot code.
 
 ## References
 

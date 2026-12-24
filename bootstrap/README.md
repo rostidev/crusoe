@@ -3,7 +3,10 @@
 The bootstrap builds a temporary chroot for building software, then uses it to
 assemble Crusoe's target root filesystem. The builder lives in `var/chroot`;
 the target root is mounted at `/mnt` while target software is being installed.
-The current target contains only the initial foundation and is not yet bootable.
+The bootable stage builds a minimal target foundation with the kernel, both
+glibc ABIs, ncurses, Bash, and GRUB. With no init installed, the kernel can
+start Bash through `/bin/sh`; Dinit and regular system services will be added
+later.
 
 ## Build the initial builder chroot
 
@@ -78,10 +81,10 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 
 When entering the chroot, `enter-chroot` copies the in-chroot build entry point to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`.
 
-Run `/bootstrap/build` to rebuild the builder and then build the current target
-foundation. Use `--inchroot` to rebuild only the builder, or `--bootable` to
-build only the target foundation. The build order and components for each stage
-are documented in [inchroot/README.md](inchroot/README.md) and
+Run `/bootstrap/build` to rebuild the builder and build the target foundation.
+Use `--inchroot` to rebuild only the builder, or `--bootable` to build only the
+target. The build order and components for each stage are
+documented in [inchroot/README.md](inchroot/README.md) and
 [bootable/README.md](bootable/README.md).
 
 ## Multilib layout

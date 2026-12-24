@@ -1,0 +1,77 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+build_triplet=$(gcc -dumpmachine)
+if [[ "$build_triplet" != x86_64-* ]]; then
+  echo "ncurses: unsupported builder compiler target '$build_triplet'" >&2
+  exit 1
+fi
+host_triplet=$build_triplet
+target32="i686-${host_triplet#x86_64-}"
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/ncurses/ncurses-$CRUSOE_NCURSES_VERSION.$CRUSOE_NCURSES_SUFFIX" \
+  "$CRUSOE_NCURSES_SHA256")
+
+work="/tmp/bootable-ncurses-$CRUSOE_NCURSES_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+
+source_dir="$work/ncurses-$CRUSOE_NCURSES_VERSION"
+
+tar xf "$tarball" -C "$work"
+
+common_configure_options=(
+  --prefix=/usr
+  --build="$build_triplet"
+  --with-shared
+  --with-termlib
+  --enable-pc-files
+  --without-debug
+  --without-ada
+  --without-cxx-binding
+)
+
+build32="$work/build32"
+mkdir -p "$build32"
+cd "$build32"
+
+BUILD_CC=gcc \
+CC="gcc -m32" \
+CXX="g++ -m32" \
+"$source_dir/configure" \
+  "${common_configure_options[@]}" \
+  --host="$target32" \
+  --libdir=/usr/lib \
+  --with-pkg-config-libdir=/usr/lib/pkgconfig
+
+make -j"$(nproc)"
+
+build64="$work/build64"
+mkdir -p "$build64"
+cd "$build64"
+
+BUILD_CC=gcc \
+CC="gcc -m64" \
+CXX="g++ -m64" \
+"$source_dir/configure" \
+  "${common_configure_options[@]}" \
+  --host="$host_triplet" \
+  --libdir=/usr/lib64 \
+  --with-pkg-config-libdir=/usr/lib64/pkgconfig
+
+make -j"$(nproc)"
+
+# Install 32-bit libraries first; the 64-bit install then owns shared files.
+make -C "$build32" DESTDIR="$target_root" install.libs
+make -C "$build64" DESTDIR="$target_root" install
+
+ldconfig -r "$target_root"
+
+rm -rf "$work"

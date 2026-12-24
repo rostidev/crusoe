@@ -1,0 +1,76 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/glibc/glibc-$CRUSOE_GLIBC_VERSION.$CRUSOE_GLIBC_SUFFIX" \
+  "$CRUSOE_GLIBC_SHA256")
+
+work="/tmp/bootable-glibc-$CRUSOE_GLIBC_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/glibc-$CRUSOE_GLIBC_VERSION"
+host_triplet=$(gcc -dumpmachine)
+if [[ "$host_triplet" != x86_64-* ]]; then
+  echo "glibc: unsupported builder compiler target '$host_triplet'" >&2
+  exit 1
+fi
+build_triplet=$host_triplet
+target32="i686-${host_triplet#x86_64-}"
+
+build64="$work/build64"
+mkdir -p "$build64"
+cd "$build64"
+
+BUILD_CC=gcc \
+CC="gcc -m64" \
+CXX="g++ -m64" \
+"$src/configure" \
+  --prefix=/usr \
+  --build="$build_triplet" \
+  --host="$host_triplet" \
+  --with-headers="$target_root/usr/include" \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
+  --disable-werror
+
+make -j"$(nproc)"
+
+build32="$work/build32"
+mkdir -p "$build32"
+cd "$build32"
+
+BUILD_CC=gcc \
+CC="gcc -m32" \
+CXX="g++ -m32" \
+"$src/configure" \
+  --prefix=/usr \
+  --build="$build_triplet" \
+  --host="$target32" \
+  --with-headers="$target_root/usr/include" \
+  --enable-kernel="$CRUSOE_LINUX_VERSION" \
+  --disable-werror
+
+make -j"$(nproc)"
+
+# Install 32-bit first; the 64-bit install then replaces shared files with
+# 64-bit versions while leaving 32-bit-only files in place.
+make -C "$build32" DESTDIR="$target_root" install
+make -C "$build64" DESTDIR="$target_root" install
+
+if [[ ! -s "$target_root/lib/ld-linux.so.2" ]]; then
+  echo "glibc: 32-bit dynamic loader was not installed" >&2
+  exit 1
+fi
+if [[ ! -s "$target_root/lib64/ld-linux-x86-64.so.2" ]]; then
+  echo "glibc: 64-bit dynamic loader was not installed" >&2
+  exit 1
+fi
+
+rm -rf "$work"
