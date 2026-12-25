@@ -16,7 +16,7 @@ tar xf "$tarball" -C "$work"
 
 make -C "$work/linux-$CRUSOE_LINUX_VERSION" \
   headers_install \
-  ARCH=x86 \
+  ARCH=x86_64 \
   INSTALL_HDR_PATH=/usr
 
 rm -rf "$work"
