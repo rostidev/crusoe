@@ -8,10 +8,6 @@ source ../fetch
 
 target_root=/mnt
 build_triplet=$(gcc -dumpmachine)
-if [[ "$build_triplet" != x86_64-* ]]; then
-  echo "ncurses: unsupported builder compiler target '$build_triplet'" >&2
-  exit 1
-fi
 host_triplet=$build_triplet
 target32="i686-${host_triplet#x86_64-}"
 

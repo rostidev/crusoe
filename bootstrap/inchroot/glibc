@@ -17,10 +17,6 @@ tar xf "$tarball" -C "$work"
 
 src="$work/glibc-$CRUSOE_GLIBC_VERSION"
 host_triplet=$(gcc -dumpmachine)
-if [[ "$host_triplet" != x86_64-* ]]; then
-  echo "glibc: unsupported builder compiler target '$host_triplet'" >&2
-  exit 1
-fi
 build_triplet=$host_triplet
 target32="i686-${host_triplet#x86_64-}"
 
