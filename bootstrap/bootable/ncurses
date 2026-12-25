@@ -31,7 +31,7 @@ common_configure_options=(
   --prefix=/usr
   --build="$build_triplet"
   --with-shared
-  --with-termlib
+  --with-termlib=tinfo
   --enable-pc-files
   --without-debug
   --without-ada

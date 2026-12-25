@@ -22,7 +22,7 @@ cd "$src"
   --prefix=/usr \
   --libdir=/usr/lib64 \
   --with-shared \
-  --with-termlib \
+  --with-termlib=tinfo \
   --enable-pc-files \
   --with-pkg-config-libdir=/usr/lib64/pkgconfig \
   --without-debug \
