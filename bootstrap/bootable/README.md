@@ -173,8 +173,8 @@ installation to load modules at runtime.
 The kernel step removes the `build` link created by `modules_install` because it points into the temporary kernel build tree, which the script deletes. Building external kernel modules will require a separate kernel development tree.
 
 The GRUB menu entry includes the kernel release, for example,
-`Crusoe Linux 7.3.10-crusoe`, and loads the matching image
-`/boot/vmlinuz-7.3.10-crusoe`. The image name uses `CRUSOE_LINUX_VERSION` from
+`Crusoe Linux 7.3.11-crusoe`, and loads the matching image
+`/boot/vmlinuz-7.3.11-crusoe`. The image name uses `CRUSOE_LINUX_VERSION` from
 `bootstrap/versions` and `CONFIG_LOCALVERSION` from `kernel.config`; the GRUB
 step checks that the matching image exists. It does not pass `init=`, so the
 kernel uses its normal init fallback and tries `/bin/sh` if no init program is
