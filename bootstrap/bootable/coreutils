@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/coreutils/coreutils-$CRUSOE_COREUTILS_VERSION.$CRUSOE_COREUTILS_SUFFIX" \
+  "$CRUSOE_COREUTILS_SHA256")
+
+work="/tmp/bootable-coreutils-$CRUSOE_COREUTILS_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/coreutils-$CRUSOE_COREUTILS_VERSION"
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+# Coreutils configure requires this override when run as root in the chroot.
+FORCE_UNSAFE_CONFIGURE=1 CC=gcc "$src/configure" \
+  --prefix=/usr \
+  --enable-install-program=hostname
+
+make -j"$(nproc)"
+make DESTDIR="$target_root" install
+
+rm -rf "$work"

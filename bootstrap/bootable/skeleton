@@ -33,3 +33,37 @@ ln -sfnT usr/lib64 "$target_root/lib64"
 # Compatibility paths for runtime data.
 ln -sfnT ../run "$target_root/var/run"
 ln -sfnT ../run/lock "$target_root/var/lock"
+
+# LSB 5.0 requires the root, bin, and daemon system accounts and groups.
+if [[ ! -f "$target_root/etc/passwd" ]]; then
+  cat > "$target_root/etc/passwd" <<'EOF'
+root:x:0:0:Super User:/root:/bin/bash
+bin:x:1:1:bin:/:/usr/bin/false
+daemon:x:2:2:daemon:/:/usr/bin/false
+EOF
+fi
+if [[ ! -f "$target_root/etc/group" ]]; then
+  cat > "$target_root/etc/group" <<'EOF'
+root:x:0:
+bin:x:1:
+daemon:x:2:
+EOF
+fi
+
+# Keep password authentication locked until a password is deliberately set.
+umask 077
+if [[ ! -f "$target_root/etc/shadow" ]]; then
+  cat > "$target_root/etc/shadow" <<'EOF'
+root:!:::::::
+bin:!:::::::
+daemon:!:::::::
+EOF
+fi
+if [[ ! -f "$target_root/etc/gshadow" ]]; then
+  cat > "$target_root/etc/gshadow" <<'EOF'
+root:!::
+bin:!::
+daemon:!::
+EOF
+fi
+umask 022

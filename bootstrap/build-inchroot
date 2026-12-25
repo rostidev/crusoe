@@ -55,5 +55,6 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/glibc
   ./bootable/ncurses
   ./bootable/bash
+  ./bootable/coreutils
   ./bootable/grub
 fi

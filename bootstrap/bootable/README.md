@@ -2,9 +2,10 @@
 
 Scripts in this directory run inside the builder chroot and build the
 foundation for Crusoe's first x86_64 target system under `/mnt`. This stage
-installs the kernel, 64-bit and 32-bit glibc, ncurses, Bash, and GRUB for BIOS
-boot. With no init program installed, the kernel falls back to `/bin/sh`, which
-is Bash. The target also needs Dinit and other services for a normal boot.
+installs the kernel, 64-bit and 32-bit glibc, ncurses, Bash, Coreutils, and
+GRUB for BIOS boot. With no init program installed, the kernel falls back to
+`/bin/sh`, which is Bash. The target also needs Dinit and other services for a
+normal boot.
 
 Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts rebuild and extend the builder filesystem. Scripts in this directory build the separate target under `/mnt`.
 
@@ -36,8 +37,8 @@ Crusoe has selected **Dinit** as its init and service manager for the first boot
 ### Tools for building software and RPMs
 
 This is the planned target toolset. The current bootable stage installs the
-kernel, both glibc ABIs, ncurses, Bash, and GRUB; later steps will install the
-remaining build and system packages.
+kernel, both glibc ABIs, ncurses, Bash, Coreutils, and GRUB; later steps will
+install the remaining build and system packages.
 
 The target needs versions of these tools that run on Crusoe, so it can build software and RPM packages:
 
@@ -152,12 +153,15 @@ variants, installing 32-bit first and 64-bit second so shared headers and
 utilities come from the native ABI while 32-bit-only libraries remain
 installed. Ncurses also installs the terminfo database. Bash is built for
 64-bit and installed as `/bin/sh`; its target `libtinfo` dependency is in
-place before Bash is built. The GRUB step uses the target filesystem UUID to
-find its boot files and the partition UUID as the kernel's root-device
-argument. Its kernel command line includes `nomodeset` so the current QEMU
-VirtIO GPU leaves the firmware text console available during the shell-only
-boot. It prepares the BIOS GRUB files under `/mnt/boot/grub` and installs
-GRUB's boot code to the whole disk containing the partition mounted at `/mnt`.
+place before Bash is built. Coreutils is built natively for the target after
+Bash; it provides `/usr/bin/false` for the non-login `bin` and `daemon`
+accounts, as well as the `hostname` command. The GRUB step uses the target
+filesystem UUID to find its boot files and the partition UUID as the kernel's
+root-device argument. Its kernel command line includes
+`nomodeset` so the current QEMU VirtIO GPU leaves the firmware text console
+available during the shell-only boot. It prepares the BIOS GRUB files under
+`/mnt/boot/grub` and installs GRUB's boot code to the whole disk containing the
+partition mounted at `/mnt`.
 
 The checked-in `kernel.config` starts from the kernel's x86_64 default and enables built-in virtio disk and network drivers, ext4, MBR partition support, IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution for the planned multilib system. The built-in root-storage and network drivers are available before any modules are loaded, without an initramfs. Userspace will still need to configure the network. The script installs the kernel image, modules, configuration, and `System.map` under `/mnt`.
 
@@ -175,7 +179,9 @@ The GRUB menu entry includes the kernel release, for example,
 step checks that the matching image exists. It does not pass `init=`, so the
 kernel uses its normal init fallback and tries `/bin/sh` if no init program is
 installed. The bootable stage installs Bash and its runtime dependencies at
-that path. The target still needs Dinit and services for a normal boot.
+that path. The skeleton creates the `root`, `bin`, and `daemon` system accounts
+and groups required by LSB 5.0, with password authentication locked for all
+three. The target still needs Dinit and services for a normal boot.
 
 The bootable GRUB step runs `grub-install` for the whole disk containing the
 partition mounted at `/mnt`. It reports the detected disk, then writes GRUB's
@@ -196,7 +202,11 @@ The target uses a merged-`/usr` layout. Its top-level paths point into `/usr`:
 `/usr/lib64` remain separate for 32-bit and 64-bit libraries, respectively.
 `/usr` remains on the root filesystem.
 
-The skeleton also links `/var/run` and `/var/lock` to their runtime locations under `/run`. The headers are installed under `/mnt/usr/include`. More target steps will be added in dependency order.
+The skeleton links `/var/run` to `/run` and `/var/lock` to `/run/lock`. The
+current no-init target does not create `/run/lock`; early boot setup must
+create it when Dinit is integrated, especially if `/run` is mounted as tmpfs.
+The headers are installed under `/mnt/usr/include`. More target steps will be
+added in dependency order.
 
 The script sets `/root` to mode `0700` and `/tmp` and `/var/tmp` to `1777`. Package installation can create package-specific directories. The skeleton does not mount the target disk or virtual filesystems.
 
