@@ -28,15 +28,21 @@ make_dirs 0755 \
 make_dirs 0700 root
 make_dirs 1777 tmp
 
-# Give UID 0 a name for tools that resolve the current user.
+# LSB 5.0 requires root, bin, and daemon user/group names; root has UID/GID 0.
 if [[ ! -f "$CHROOT/etc/passwd" ]]; then
   cat > "$CHROOT/etc/passwd" <<'EOF'
 root:x:0:0:Super User:/root:/bin/bash
+bin:x:1:1:bin:/:/usr/bin/false
+daemon:x:2:2:daemon:/:/usr/bin/false
 EOF
 fi
+# util-linux's wall also uses the conventional tty group (GID 5).
 if [[ ! -f "$CHROOT/etc/group" ]]; then
   cat > "$CHROOT/etc/group" <<'EOF'
 root:x:0:
+bin:x:1:
+daemon:x:2:
+tty:x:5:
 EOF
 fi
 

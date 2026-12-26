@@ -6,10 +6,10 @@ builds of OpenSSL, zlib, XZ, Zstandard, kmod, ncurses, Bash, and Coreutils are
 installed into both the builder and target, so later build steps use the same
 versions and build outputs. The stage builds and installs multilib glibc for
 the target; the builder already has its native multilib glibc from the inchroot
-stage. The stage also installs the kernel, an initial CA bundle, and GRUB for
-BIOS boot. With no init program installed, the kernel falls back to `/bin/sh`,
-which is Bash. The target also needs Dinit and other services for a normal
-boot.
+stage. It also installs util-linux into the target, along with the kernel, an
+initial CA bundle, and GRUB for BIOS boot. With no init program installed, the
+kernel falls back to `/bin/sh`, which is Bash. The target also needs Dinit and
+other services for a normal boot.
 
 Prepare the builder with scripts in `bootstrap/inchroot/`. Those scripts
 rebuild and extend the builder filesystem. Bootable scripts install target-only
@@ -44,8 +44,9 @@ Crusoe has selected **Dinit** as its init and service manager for the first boot
 
 This is the planned target toolset. The current bootable stage installs the
 kernel, both glibc ABIs, OpenSSL, zlib, XZ, Zstandard, and ncurses for both
-ABIs, Bash, Coreutils, kmod, an initial CA bundle, and GRUB; later steps will
-install the remaining build and system packages.
+ABIs, Bash, Coreutils, the available util-linux utilities and libraries, kmod,
+an initial CA bundle, and GRUB; later steps will install the remaining build
+and system packages.
 
 The target needs versions of these tools that run on Crusoe, so it can build software and RPM packages:
 
@@ -73,7 +74,11 @@ shared builds also update the builder from the same build output.
 - **Init and service management:** Dinit
 - **kmod:** loading kernel modules
 - **e2fsprogs:** tools for checking and maintaining the ext4 filesystem
-- **util-linux:** tools such as `mount`, `blkid`, and `agetty`
+- **util-linux:** tools such as `dmesg`, `mount`, `blkid`, `lsblk`, `findmnt`,
+  and `agetty`. The bootable build requests the upstream program set. It
+  includes util-linux's `kill`; the pinned Coreutils build does not install
+  that command by default. NLS, Python bindings, and systemd integration are
+  disabled; programs whose optional dependencies are absent are not built.
 - **Bootloader:** GRUB 2.16 for BIOS and MBR, installed to the test disk by the bootable stage
 - **Shadow:** local user and password management
 - **Time zone data and CA certificates**
@@ -96,8 +101,10 @@ configuration header is ABI-specific, so this stage keeps the native 64-bit
 development headers and command; 32-bit OpenSSL development headers need an
 architecture-specific layout in a later step. Other 32-bit programs need
 matching 32-bit copies of any additional shared libraries they use. The
-target's multilib GCC, Binutils, and compiler runtimes will be added in later
-target steps, before it is used as a complete 32-bit RPM build environment.
+util-linux command suite and libraries are currently built for the native
+64-bit ABI. The target's multilib GCC, Binutils, and compiler runtimes will be
+added in later target steps, before it is used as a complete 32-bit RPM build
+environment.
 
 ### Ethernet and SSH access
 
@@ -212,11 +219,22 @@ Coreutils also provides `/usr/bin/false` for the non-login `bin` and `daemon`
 accounts, as well as the `hostname` command. The GRUB build installs its
 utilities and BIOS platform files into both roots. The generated target
 `grub.cfg` uses the target filesystem UUID to find its boot files and the
-partition UUID as the kernel's root-device argument. Its kernel command line
-includes `nomodeset` so the current QEMU VirtIO GPU leaves the firmware text
-console available during the shell-only boot.
+partition UUID as the kernel's root-device argument. The menu stays in text
+mode. When starting Linux, GRUB loads its video modules and sets
+`gfxpayload=auto` to pass a BIOS VBE framebuffer mode to the kernel. The
+kernel command line also uses `rootwait rw console=tty0 quiet`.
 
-The checked-in `kernel.config` starts from the kernel's x86_64 default and enables built-in virtio disk and network drivers, ext4, MBR partition support, IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution for the planned multilib system. The built-in root-storage and network drivers are available before any modules are loaded, without an initramfs. Userspace will still need to configure the network. The script installs the kernel image, modules, configuration, and `System.map` under `/mnt`.
+The checked-in `kernel.config` starts from the kernel's x86_64 default and
+enables built-in virtio disk and network drivers, ext4, MBR partition support,
+IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution for the
+planned multilib system. It also enables the framebuffer console and VESA DRM
+driver for the VBE mode passed by GRUB. DRM panic is configured to show recent
+kernel log messages after a panic. The `quiet` argument suppresses most
+routine console messages; the kernel log remains available through `dmesg`.
+The built-in root-storage and network drivers are available before any
+modules are loaded, without an initramfs. Userspace will still need to
+configure the network. The script installs the kernel image, modules,
+configuration, and `System.map` under `/mnt`.
 
 The bootable kmod step installs compression-enabled kmod into the builder
 before the kernel build and into the target for runtime module management.
@@ -236,7 +254,9 @@ kernel uses its normal init fallback and tries `/bin/sh` if no init program is
 installed. The bootable stage installs Bash and its runtime dependencies at
 that path. The skeleton creates the `root`, `bin`, and `daemon` system accounts
 and groups required by LSB 5.0, with password authentication locked for all
-three. The target still needs Dinit and services for a normal boot.
+three. It creates the conventional `tty` group (GID 5), which util-linux's
+`wall` uses, in both the builder and target. The target still needs Dinit and
+services for a normal boot.
 
 The bootable GRUB step installs the same build's native utilities and BIOS
 platform files into the builder and target. It then runs the builder's

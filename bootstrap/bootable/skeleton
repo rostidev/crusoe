@@ -34,7 +34,7 @@ ln -sfnT usr/lib64 "$target_root/lib64"
 ln -sfnT ../run "$target_root/var/run"
 ln -sfnT ../run/lock "$target_root/var/lock"
 
-# LSB 5.0 requires the root, bin, and daemon system accounts and groups.
+# LSB 5.0 requires root, bin, and daemon; util-linux's wall uses tty (GID 5).
 if [[ ! -f "$target_root/etc/passwd" ]]; then
   cat > "$target_root/etc/passwd" <<'EOF'
 root:x:0:0:Super User:/root:/bin/bash
@@ -47,6 +47,7 @@ if [[ ! -f "$target_root/etc/group" ]]; then
 root:x:0:
 bin:x:1:
 daemon:x:2:
+tty:x:5:
 EOF
 fi
 
@@ -64,6 +65,7 @@ if [[ ! -f "$target_root/etc/gshadow" ]]; then
 root:!::
 bin:!::
 daemon:!::
+tty:!::
 EOF
 fi
 umask 022

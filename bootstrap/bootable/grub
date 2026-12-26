@@ -102,10 +102,11 @@ set timeout=5
 search --no-floppy --fs-uuid --set=root $root_fs_uuid
 
 menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION' {
-  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=tty0 nomodeset
+  insmod all_video
+  set gfxpayload=auto
+  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=tty0 quiet
 }
 EOF
-chmod 0644 "$boot_dir/grub/grub.cfg"
 
 # Install GRUB's BIOS boot code and prepare its target modules and core image.
 printf 'grub: installing BIOS boot code to %s for target root %s; writes MBR and embedding area\n' \

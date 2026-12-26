@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+version_series=${CRUSOE_UTIL_LINUX_VERSION%.*}
+
+tarball=$(fetch \
+  "https://www.kernel.org/pub/linux/utils/util-linux/v$version_series/util-linux-$CRUSOE_UTIL_LINUX_VERSION.$CRUSOE_UTIL_LINUX_SUFFIX" \
+  "$CRUSOE_UTIL_LINUX_SHA256")
+
+work="/tmp/bootable-util-linux-$CRUSOE_UTIL_LINUX_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/util-linux-$CRUSOE_UTIL_LINUX_VERSION"
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+CC=gcc "$src/configure" \
+  --prefix=/usr \
+  --bindir=/usr/bin \
+  --sbindir=/usr/sbin \
+  --libdir=/usr/lib64 \
+  --enable-all-programs \
+  --disable-nls \
+  --without-python \
+  --without-systemd
+
+make -j"$(nproc)"
+make DESTDIR="$target_root" install
+ldconfig -r "$target_root"
+
+rm -rf "$work"
