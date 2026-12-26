@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://zlib.net/zlib-$CRUSOE_ZLIB_VERSION.$CRUSOE_ZLIB_SUFFIX" \
+  "$CRUSOE_ZLIB_SHA256")
+
+work="/tmp/bootable-zlib-$CRUSOE_ZLIB_VERSION"
+rm -rf "$work"
+mkdir -p "$work/src32" "$work/src64"
+
+tar xf "$tarball" -C "$work/src32"
+tar xf "$tarball" -C "$work/src64"
+
+build32="$work/src32/zlib-$CRUSOE_ZLIB_VERSION"
+cd "$build32"
+
+CC="gcc -m32" ./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib
+
+make -j"$(nproc)"
+
+build64="$work/src64/zlib-$CRUSOE_ZLIB_VERSION"
+cd "$build64"
+
+CC="gcc -m64" ./configure \
+  --prefix=/usr \
+  --libdir=/usr/lib64
+
+make -j"$(nproc)"
+
+# Install the 32-bit build first so the 64-bit build provides shared files.
+# Install into the chroot.
+make -C "$build32" install
+make -C "$build64" install
+ldconfig
+
+# Install into the target.
+make -C "$build32" DESTDIR="$target_root" install
+make -C "$build64" DESTDIR="$target_root" install
+ldconfig -r "$target_root"
+
+rm -rf "$work"

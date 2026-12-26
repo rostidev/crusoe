@@ -42,15 +42,18 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/glibc
   ./inchroot/gcc
   ./inchroot/elfutils
-  ./inchroot/kmod
-  ./inchroot/grub
-  ./inchroot/bash
 fi
 
 # bootable stage
 
 if [[ "$build_bootable" == true ]]; then
   ./bootable/skeleton
+  ./bootable/openssl
+  ./bootable/ca-bundle
+  ./bootable/zlib
+  ./bootable/xz
+  ./bootable/zstd
+  ./bootable/kmod
   ./bootable/kernel
   ./bootable/glibc
   ./bootable/ncurses

@@ -25,9 +25,15 @@ cd "$build"
 # Coreutils configure requires this override when run as root in the chroot.
 FORCE_UNSAFE_CONFIGURE=1 CC=gcc "$src/configure" \
   --prefix=/usr \
+  --with-openssl \
   --enable-install-program=hostname
 
 make -j"$(nproc)"
+
+# Install into the chroot.
+make install
+
+# Install into the target.
 make DESTDIR="$target_root" install
 
 rm -rf "$work"

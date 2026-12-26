@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+target_root=/mnt
+source_bundle=/etc/ssl/cert.pem
+
+if [[ ! -s "$source_bundle" ]]; then
+  echo "ca-bundle: builder CA bundle is missing: $source_bundle" >&2
+  exit 1
+fi
+
+install -d -m 0755 "$target_root/etc/ssl"
+install -m 0644 "$source_bundle" "$target_root/etc/ssl/cert.pem"

@@ -3,10 +3,11 @@
 The bootstrap builds a temporary chroot for building software, then uses it to
 assemble Crusoe's target root filesystem. The builder lives in `var/chroot`;
 the target root is mounted at `/mnt` while target software is being installed.
-The bootable stage builds a minimal target foundation with the kernel, both
-glibc ABIs, ncurses, Bash, and GRUB. With no init installed, the kernel can
-start Bash through `/bin/sh`; Dinit and regular system services will be added
-later.
+The bootable stage builds a minimal target foundation with the kernel,
+multilib glibc, OpenSSL, zlib, XZ, Zstandard, ncurses, kmod, Bash, Coreutils,
+an initial CA bundle, and GRUB. It installs selected shared builds into both
+the builder and target. With no init installed, the kernel can start Bash
+through `/bin/sh`; Dinit and regular system services will be added later.
 
 ## Build the initial builder chroot
 
@@ -82,8 +83,10 @@ On entry, `enter-chroot` copies the host's DNS settings to `/etc/resolv.conf` an
 When entering the chroot, `enter-chroot` copies the in-chroot build entry point to `/bootstrap/build` and the shared download helper to `/bootstrap/fetch`.
 
 Run `/bootstrap/build` to rebuild the builder and build the target foundation.
-Use `--inchroot` to rebuild only the builder, or `--bootable` to build only the
-target. The build order and components for each stage are
+Use `--inchroot` to rebuild only the builder, or `--bootable` to skip the
+inchroot stage and run the target foundation steps. The bootable stage also
+installs selected shared builds into the builder. The build order and
+components for each stage are
 documented in [inchroot/README.md](inchroot/README.md) and
 [bootable/README.md](bootable/README.md).
 
@@ -111,7 +114,11 @@ userspace does not need 32-bit
 development libraries for these cross builds. Its kernel must support running
 32-bit programs only when a build step executes 32-bit test programs.
 
-Tools installed in the builder do not automatically become part of the target. The builder's curl is available for in-chroot downloads; the target will need its own curl if it is to download sources after booting.
+Most tools installed in the builder do not automatically become part of the
+target. The bootable stage installs selected shared builds into both roots;
+target-only tools remain under `/mnt`. The builder's curl is available for
+in-chroot downloads; the target will need its own curl if it is to download
+sources after booting.
 
 ## Build environment
 

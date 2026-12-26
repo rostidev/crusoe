@@ -64,10 +64,15 @@ CXX="g++ -m64" \
 
 make -j"$(nproc)"
 
-# Install 32-bit libraries first; the 64-bit install then owns shared files.
+# Install 32-bit libraries first in the chroot, then install the full 64-bit
+# build so it supplies the shared headers and terminfo files.
+make -C "$build32" install.libs
+make -C "$build64" install
+ldconfig
+
+# Repeat the same install order in the target.
 make -C "$build32" DESTDIR="$target_root" install.libs
 make -C "$build64" DESTDIR="$target_root" install
-
 ldconfig -r "$target_root"
 
 rm -rf "$work"

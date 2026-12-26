@@ -6,11 +6,13 @@ source ../versions
 CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
 source ../fetch
 
+target_root=/mnt
+
 tarball=$(fetch \
   "https://www.kernel.org/pub/linux/utils/kernel/kmod/kmod-$CRUSOE_KMOD_VERSION.$CRUSOE_KMOD_SUFFIX" \
   "$CRUSOE_KMOD_SHA256")
 
-work="/tmp/kmod-$CRUSOE_KMOD_VERSION"
+work="/tmp/bootable-kmod-$CRUSOE_KMOD_VERSION"
 rm -rf "$work"
 mkdir -p "$work"
 tar xf "$tarball" -C "$work"
@@ -18,8 +20,6 @@ tar xf "$tarball" -C "$work"
 src="$work/kmod-$CRUSOE_KMOD_VERSION"
 cd "$src"
 
-# kmod 34.4 still ships Autotools; upstream plans to remove it in v35.
-# Move this build to Meson/Ninja before upgrading beyond the v34 series.
 ./configure \
   --prefix=/usr \
   --sysconfdir=/etc \
@@ -30,6 +30,13 @@ cd "$src"
   --disable-manpages
 
 make -j"$(nproc)"
+
+# Install into the chroot.
 make install
+ldconfig
+
+# Install into the target.
+make DESTDIR="$target_root" install
+ldconfig -r "$target_root"
 
 rm -rf "$work"

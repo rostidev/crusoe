@@ -12,7 +12,7 @@ if ! pkg-config --exists libelf; then
   exit 1
 fi
 if ! command -v depmod >/dev/null 2>&1; then
-  echo "kernel: builder depmod is missing; run /bootstrap/inchroot/kmod first" >&2
+  echo "kernel: builder depmod is missing; run /bootstrap/bootable/kmod first" >&2
   exit 1
 fi
 

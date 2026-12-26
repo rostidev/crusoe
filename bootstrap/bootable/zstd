@@ -1,0 +1,79 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://github.com/meta/zstd/releases/download/v$CRUSOE_ZSTD_VERSION/zstd-$CRUSOE_ZSTD_VERSION.$CRUSOE_ZSTD_SUFFIX" \
+  "$CRUSOE_ZSTD_SHA256")
+
+work="/tmp/bootable-zstd-$CRUSOE_ZSTD_VERSION"
+rm -rf "$work"
+mkdir -p "$work/src32" "$work/src64"
+
+tar xf "$tarball" -C "$work/src32"
+tar xf "$tarball" -C "$work/src64"
+
+build32="$work/src32/zstd-$CRUSOE_ZSTD_VERSION"
+make -C "$build32" \
+  -j"$(nproc)" \
+  CC="gcc -m32" \
+  CXX="g++ -m32" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib/pkgconfig
+
+build64="$work/src64/zstd-$CRUSOE_ZSTD_VERSION"
+make -C "$build64" \
+  -j"$(nproc)" \
+  CC="gcc -m64" \
+  CXX="g++ -m64" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib64 \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib64/pkgconfig
+
+# Install the 32-bit build first so the 64-bit build provides shared files.
+# Install into the chroot.
+make -C "$build32" \
+  CC="gcc -m32" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib/pkgconfig \
+  install
+make -C "$build64" \
+  CC="gcc -m64" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib64 \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib64/pkgconfig \
+  install
+ldconfig
+
+# Install into the target.
+make -C "$build32" \
+  CC="gcc -m32" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib/pkgconfig \
+  DESTDIR="$target_root" \
+  install
+make -C "$build64" \
+  CC="gcc -m64" \
+  PREFIX=/usr \
+  LIBDIR=/usr/lib64 \
+  INCLUDEDIR=/usr/include \
+  PKGCONFIGDIR=/usr/lib64/pkgconfig \
+  DESTDIR="$target_root" \
+  install
+ldconfig -r "$target_root"
+
+rm -rf "$work"

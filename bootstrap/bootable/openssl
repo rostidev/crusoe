@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+template_version=$(perl -MText::Template -e 'print "$Text::Template::VERSION\n"')
+if [[ "$template_version" != "$CRUSOE_TEXT_TEMPLATE_VERSION" ]]; then
+  echo "openssl: expected Text::Template $CRUSOE_TEXT_TEMPLATE_VERSION, found $template_version" >&2
+  exit 1
+fi
+
+tarball=$(fetch \
+  "https://github.com/openssl/openssl/releases/download/openssl-$CRUSOE_OPENSSL_VERSION/openssl-$CRUSOE_OPENSSL_VERSION.$CRUSOE_OPENSSL_SUFFIX" \
+  "$CRUSOE_OPENSSL_SHA256" \
+  openssl)
+
+work="/tmp/bootable-openssl-$CRUSOE_OPENSSL_VERSION"
+rm -rf "$work"
+mkdir -p "$work/src" "$work/build32" "$work/build64"
+tar xf "$tarball" -C "$work/src" --strip-components=1
+
+src="$work/src"
+build32="$work/build32"
+build64="$work/build64"
+
+cd "$build32"
+"$src/Configure" \
+  linux-x86 \
+  --prefix=/usr \
+  --openssldir=/etc/ssl \
+  --libdir=lib \
+  shared
+
+make -j"$(nproc)"
+
+cd "$build64"
+"$src/Configure" \
+  linux-x86_64 \
+  --prefix=/usr \
+  --openssldir=/etc/ssl \
+  --libdir=lib64 \
+  shared
+
+make -j"$(nproc)"
+
+# OpenSSL's generated public configuration header is architecture-specific.
+# Install only 32-bit runtime libraries, then let the 64-bit build own the
+# shared headers and command in each root.
+# Install into the chroot.
+make -C "$build32" install_runtime_libs
+make -C "$build64" install_sw
+make -C "$build64" install_ssldirs
+ldconfig
+
+# Install into the target.
+make -C "$build32" DESTDIR="$target_root" install_runtime_libs
+make -C "$build64" DESTDIR="$target_root" install_sw
+make -C "$build64" DESTDIR="$target_root" install_ssldirs
+ldconfig -r "$target_root"
+
+rm -rf "$work"

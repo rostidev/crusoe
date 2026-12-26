@@ -49,9 +49,15 @@ CC=gcc "$src/configure" \
   --libdir=/usr/lib64
 
 make -j"$(nproc)"
+
+# Install into the chroot.
+make install
+
+# Install into the target.
 make DESTDIR="$target_root" install
 
-# Bash enters POSIX mode when invoked as sh; provide that command name.
+# Bash enters POSIX mode when invoked as sh; provide that name in both roots.
+ln -sfn bash /usr/bin/sh
 ln -sfn bash "$target_root/usr/bin/sh"
 
 rm -rf "$work"

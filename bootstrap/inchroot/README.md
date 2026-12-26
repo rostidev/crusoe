@@ -13,7 +13,11 @@ The host-side `bootstrap/build` creates the initial builder with the Crusoe cros
 
 The initial tools remain available while their replacements are built. The steps run in dependency order:
 
-1. Install Linux userspace headers and zlib, then build ncurses. Ncurses provides terminal handling and terminfo data for the builder, as well as pkg-config files for later builds.
+1. Install Linux userspace headers and build zlib and ncurses. The headers
+   come from the pinned kernel source with `ARCH=x86_64`; the bootable kernel
+   step later exports the same headers into the target. Ncurses provides
+   terminal handling and terminfo data for the builder, as well as pkg-config
+   files for later builds.
 2. Build Perl, then Texinfo. Texinfo needs Perl, and its interactive `info` reader uses ncurses for terminal handling. Texinfo also provides `makeinfo`, which later Binutils, bc, glibc, and GCC builds use to generate their Info manuals.
 3. Rebuild Binutils with x86_64 and 32-bit x86 ELF support, then build M4,
    Bison, Flex, bc, and pkgconf. Flex and bc are used by kernel builds. M4, Bison,
@@ -23,22 +27,27 @@ The initial tools remain available while their replacements are built. The steps
    pinned CPAN archive. Bzip2 provides the command-line tools that `tar` uses to
    unpack elfutils' `.tar.bz2` source archive, plus the header and libraries that
    Python's `bz2` module needs.
-5. Build Python, then rebuild glibc for both ABIs and rebuild GCC with the
+5. Build Python, rebuild glibc for both ABIs, then rebuild GCC with the
    matching multilib layout. Glibc's build requires Python. Building Python
-   after OpenSSL and bzip2 enables its `ssl` and `bz2` modules.
+   after OpenSSL and bzip2 enables its `ssl` and `bz2` modules. GCC is built
+   against the glibc rebuilt natively in this stage; the bootable stage later
+   builds and installs its final glibc into the target.
 6. Build elfutils for `libelf`, which the kernel's `objtool` build tool needs.
-7. Build kmod for the builder's `depmod`; `modules_install` uses it to generate
-   module dependency indexes under the target root at `/mnt`. The kmod build
-   enables support for compressed modules using the builder's zlib, liblzma
-   (XZ), and libzstd (Zstandard) libraries.
-8. Build GRUB 2.16 for PC BIOS. The builder installs the native GRUB utilities
-   and `i386-pc` images needed to prepare the target's boot files. Native
-   language support is disabled, so the builder does not need gettext tools for
-   this English-only boot menu.
-9. Rebuild Bash with the builder's GCC. This updates Bash's pkg-config file to
-   name the builder compiler instead of the host cross-compiler and sysroot.
-   Bash runs last because this step replaces the shell binary used by the
-   builder.
+
+The inchroot stage leaves Bash at its existing chroot-stage build. The
+bootable stage builds Bash after its ncurses step and installs that same build
+into both the builder and target. It also builds GRUB and installs that build
+into both roots, then uses the builder's utilities and BIOS images to install
+the target bootloader.
+
+OpenSSL, ncurses, and glibc remain inchroot builds because later builder steps
+need them: Python uses OpenSSL and ncurses, and GCC is built against the native
+inchroot glibc. The bootable stage builds its final glibc for the target and
+installs its OpenSSL, ncurses, zlib, XZ, Zstandard, and kmod builds into both
+roots. It builds kmod after the compression libraries and before the kernel,
+so the same compression-enabled kmod provides `depmod` to `modules_install`
+and module tools to the target. An `--inchroot`-only run does not install
+kmod; run the bootable stage to add it to the builder and target.
 
 Perl is available for Texinfo and other builder-side scripts. It is built with thread support and a shared `libperl` library. Programs can use that library to embed Perl or build compiled Perl extensions; ordinary Perl scripts do not require thread support.
 
@@ -61,20 +70,22 @@ mode `0700` to match the account's home directory.
 
 OpenSSL and its headers are installed in the builder because Kbuild's `certs/extract-cert` host tool links against `libcrypto`. The OpenSSL install also provides its default configuration at `/etc/ssl/openssl.cnf`. The OpenSSL step installs Text::Template 1.61 with Perl's module build system, so Perl finds it ahead of the older copy bundled in OpenSSL's source. OpenSSL is not installed into the separate target under `/mnt` by this stage.
 
-GRUB is built in the builder because its installation utility needs the
-builder's native programs and BIOS images while installing the target's
-bootloader. The bootable stage runs `grub-install` for the whole disk containing
-the partition mounted at `/mnt`; each run writes GRUB's BIOS boot code to that
-disk's MBR and embedding area as well as creating the target's modules and core
-image. The script reports the detected disk before installation.
-GRUB's platform images live under `/usr/lib/grub/i386-pc`; they are BIOS boot
-data, not shared libraries for the builder. With `--prefix=/usr`, GRUB's
-default `libdir` places them there; the builder's native libraries use
-`/usr/lib64`.
+The bootable GRUB step builds GRUB's native utilities and BIOS images once and
+installs that build into both roots. It then runs the builder's `grub-install`
+for the whole disk containing the partition mounted at `/mnt`. Each run writes
+GRUB's BIOS boot code to that disk's MBR and embedding area and creates the
+target's modules and core image. The script reports the detected disk before
+installation. GRUB's platform images live under `/usr/lib/grub/i386-pc`; they
+are BIOS boot data, not shared libraries. With `--prefix=/usr`, GRUB's default
+`libdir` places them there even on x86_64 systems.
 
 ## Running this stage
 
-Host-side build and chroot-entry instructions are in [bootstrap/README.md](../README.md). Inside the chroot, run `/bootstrap/build --inchroot` to run this stage. Use `--bootable` to skip it and build only the target foundation.
+Host-side build and chroot-entry instructions are in
+[bootstrap/README.md](../README.md). Inside the chroot, run
+`/bootstrap/build --inchroot` to run this stage. Use `--bootable` to skip the
+inchroot stage and run the target foundation steps. Selected bootable builds
+also update the builder.
 
 The source cache is available at `/bootstrap/sources`, the shared version list is at `/bootstrap/versions`, and the common `fetch()` helper is available at `/bootstrap/fetch`. Host-side scripts use `var/cache`; inside the chroot, that same directory is available at `/bootstrap/sources`. The helper reuses cached archives or downloads and verifies missing ones.
 
