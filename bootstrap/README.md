@@ -11,8 +11,8 @@ The bootstrap has four stages:
 | --- | --- | --- |
 | `prechroot` | Fedora host | Build the cross-toolchain and its Crusoe sysroot for 64-bit and 32-bit x86. |
 | `chroot` | Fedora host | Use the cross-toolchain to create the initial builder filesystem. |
-| `inchroot` | Builder chroot | Rebuild and extend the builder with its own native compiler and libraries. |
-| `bootable` | Builder chroot | Build the initial target system and install selected shared builds into both roots. |
+| `inchroot` | Builder chroot | Rebuild the builder's native libraries and prepare its build tools. |
+| `bootable` | Builder chroot | Build the target and install selected shared builds, including GCC, into both roots. |
 
 Package versions and source archive checksums are recorded in
 [`versions`](versions). The build scripts in each stage define the actual
@@ -164,7 +164,7 @@ They execute in this order:
 2. Build Perl and Texinfo.
 3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf.
 4. Build OpenSSL and bzip2.
-5. Build Python, rebuild glibc for both ABIs, rebuild GCC, and build elfutils.
+5. Build Python and rebuild glibc for both ABIs.
 
 The order supplies the tools and libraries needed by later steps. Ncurses
 provides terminal handling and terminfo data for the builder. Texinfo provides
@@ -177,30 +177,24 @@ Python is built, enabling Python's `ssl` and `bz2` modules. Bzip2 also lets
 
 Perl is built with thread support and a shared `libperl`. Python is built
 shared, with test modules disabled and without bootstrapping pip during
-installation. The bzip2 step applies an
+installation. The inchroot and bootable bzip2 builds apply the same
 [upstream fix](inchroot/patches/bzip2-CVE-2026-42250.patch) to an off-by-one
 check in `bzip2recover` that could access its block arrays out of bounds.
 
 WolfSSL remains the TLS library used by the builder's curl; OpenSSL is
 installed alongside it under different library names.
 
-The inchroot glibc and GCC builds are native multilib builds for the builder.
-GCC is rebuilt after glibc so it uses that builder libc. Elfutils supplies
-`libelf`, which the kernel's `objtool` host utility needs. The builder's
-OpenSSL supplies `libcrypto` for Kbuild's `certs/extract-cert` host utility.
-The bootable stage rebuilds OpenSSL and installs that same output in both
-roots before building the kernel.
+The inchroot glibc build is native and multilib. The bootable stage builds GCC
+after this glibc build and installs the same native compiler and runtimes into
+both roots. The bootable elfutils build supplies `libelf`, which the kernel's
+`objtool` host utility needs, and installs that build into both roots. The
+builder's OpenSSL supplies `libcrypto` for Kbuild's `certs/extract-cert` host
+utility. The bootable stage rebuilds OpenSSL and installs that same output in
+both roots before building the kernel.
 
-Perl, Texinfo, Python, OpenSSL, bzip2, and elfutils in this stage install in
-the builder. Those installs do not populate `/mnt`; the bootable stage builds
-target components separately or installs selected shared builds into both
-roots.
-
-The inchroot GCC build applies
-[`patches/gcc-stage1-cxx17.patch`](inchroot/patches/gcc-stage1-cxx17.patch).
-It changes GCC's first bootstrap stage from C++14 to C++17 because the bundled
-ISL build includes a C++17 test. It does not change the default language
-mode of the installed `g++`.
+Perl, Texinfo, Python, OpenSSL, and bzip2 in this stage install in the builder.
+Those installs do not populate `/mnt`; the bootable stage builds target
+components separately or installs selected shared builds into both roots.
 
 The builder's initial Bash comes from the chroot stage. The bootable stage
 later builds Bash after ncurses and installs that build into both the builder
@@ -213,21 +207,30 @@ The bootable scripts run inside the builder and install the initial target
 under `/mnt`. Their current order is:
 
 1. Create the target skeleton.
-2. Build OpenSSL, then copy the builder CA bundle into the target.
-3. Build zlib, XZ, and Zstandard, then build kmod with support for those
-   compression formats.
-4. Export kernel headers, build the kernel and modules, then build target
-   glibc for both ABIs.
-5. Build ncurses for both ABIs, then Bash and Coreutils.
+2. Build GCC, then OpenSSL and the target CA bundle.
+3. Build zlib, XZ, Zstandard, and target bzip2, then build kmod with zlib, XZ,
+   and Zstandard support.
+4. Build elfutils, export kernel headers, then build the kernel and modules.
+5. Build target glibc for both ABIs, then ncurses for both ABIs, Bash, and
+   Coreutils.
 6. Build util-linux and GRUB; install GRUB's BIOS boot code on the disk
    containing the target partition mounted at `/mnt`.
 
-OpenSSL, zlib, XZ, Zstandard, kmod, ncurses, Bash, and Coreutils are each
-built once and installed into both the builder and target. This makes the
-builder use the same build output as the target. The target-only installs are
-glibc, the kernel, the CA bundle, and util-linux. GRUB's native utilities and
-BIOS files are installed into both roots; its `grub-install` command runs in
-the builder and writes the target disk's boot code.
+GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, and Coreutils
+are each built once and installed into both the builder and target. This makes
+the builder use the same build output as the target. Bzip2 is built for both
+ABIs and installed into the target only; the inchroot build remains the
+builder's 64-bit bzip2. The other target-only installs are glibc, the kernel,
+the CA bundle, and util-linux. GRUB's native utilities and BIOS files are
+installed into both roots; its `grub-install` command runs in the builder and
+writes the target disk's boot code.
+
+The GCC build applies
+[`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes
+GCC's first bootstrap stage from C++14 to C++17 because the bundled ISL build
+includes a C++17 test; it does not change the installed `g++` language mode.
+The same native GCC build is installed into the builder and staged into the
+target, including its compiler runtimes.
 
 The OpenSSL build installs 32-bit runtime libraries and then the native
 64-bit build's command, headers, and shared configuration files in each root.
@@ -237,9 +240,10 @@ foundation provides 64-bit development headers and 32-bit runtime libraries;
 The later 32-bit target programs will also need matching 32-bit copies of
 any other shared libraries they use.
 
-The zlib, XZ, Zstandard, and ncurses builds produce 32-bit and 64-bit
-libraries. The ncurses install keeps the shared headers and terminfo data
-from the 64-bit build while retaining the 32-bit libraries. The ncurses
+The zlib, XZ, Zstandard, bzip2, and ncurses builds produce 32-bit and 64-bit
+libraries. Bzip2's 64-bit build supplies the final shared header and
+command-line tools. The ncurses install keeps the shared headers and terminfo
+data from the 64-bit build while retaining the 32-bit libraries. The ncurses
 builds retain wide-character support and use `--with-termlib=tinfo`, which
 provides the `libtinfo` name that Bash's configure script probes. Bash,
 Coreutils, and util-linux are currently built for the native 64-bit ABI.
@@ -253,15 +257,17 @@ disables NLS, Python bindings, and systemd integration. The installed set
 includes commands such as `dmesg`, `mount`, `blkid`, `lsblk`, `findmnt`,
 `agetty`, `wall`, and `kill`.
 
-The bootable kmod build follows the compression libraries and precedes the
-kernel. Its `depmod` is used by `modules_install` to create module dependency
-indexes under the target's `/lib/modules/<kernel-release>`. The target also
-gets kmod tools such as `modprobe`. The builder supplies `bc`, Flex, Bison,
-and elfutils `libelf` for the kernel build; `objtool` uses `libelf`. Flex and
-Bison are available for Kconfig tools, and `menuconfig` also needs ncurses
-development files. The kernel configuration disables BTF generation and
-module signing, so this build does not need `pahole` or signing keys. The
-target does not need elfutils just to boot.
+The bootable kmod build follows the compression libraries. Its `depmod` is
+used by `modules_install` to create module dependency indexes under the
+target's `/lib/modules/<kernel-release>`. The target also gets kmod tools such
+as `modprobe`. Elfutils is built after the compression libraries and before
+the kernel, providing the builder's `libelf` for `objtool`; the same native
+64-bit elfutils output is installed into the target. The builder also supplies
+`bc`, Flex, and Bison for the kernel build. Flex and Bison are available for
+Kconfig tools, and `menuconfig` also needs ncurses development files. The
+kernel configuration disables BTF generation and module signing, so this build
+does not need `pahole` or signing keys. The target does not need elfutils just
+to boot.
 
 The kernel step exports headers from the pinned kernel source into
 `/mnt/usr/include`, builds the kernel from that same source tree, and installs
@@ -343,7 +349,8 @@ that when Dinit is integrated, particularly if `/run` is mounted as tmpfs.
 The bootable stage is a first foundation, not yet a complete package-managed
 buildroot. The eventual RPM build environment needs:
 
-- A full multilib GCC, Binutils, compiler runtimes, and GNU Make.
+- Binutils and GNU Make; the bootable stage now installs a full multilib GCC
+  and its compiler runtimes.
 - Basic and source tools such as Bash, Coreutils, Sed, Grep with PCRE2 for
   `-P`, Gawk, Findutils, Diffutils, Patch, Tar, Gzip, Bzip2, XZ, Zstandard,
   zlib, Git, and `file`. Several are already installed by the bootable stage.
@@ -381,7 +388,8 @@ need Linux-PAM and libxcrypt.
 
 - `var/cache` stores downloaded source archives and fetched upstream patches.
   `fetch()` checks each cached file against its pinned SHA-256 and refetches it
-  if the checksum does not match. The local GCC and bzip2 patches live under
+  if the checksum does not match. The GCC patch lives under
+  `bootstrap/bootable/patches`, and the bzip2 patch lives under
   `bootstrap/inchroot/patches`.
 - `var/cross` stores the host-side cross-compiler and Crusoe sysroot.
 - `var/chroot` is the builder filesystem used for in-chroot work.

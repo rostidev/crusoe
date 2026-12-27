@@ -8,7 +8,7 @@ source ../fetch
 
 target_root=/mnt
 if ! pkg-config --exists libelf; then
-  echo "kernel: builder libelf is missing; run /bootstrap/inchroot/elfutils first" >&2
+  echo "kernel: builder libelf is missing; run /bootstrap/bootable/elfutils first" >&2
   exit 1
 fi
 if ! command -v depmod >/dev/null 2>&1; then

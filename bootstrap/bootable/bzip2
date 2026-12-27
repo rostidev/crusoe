@@ -1,0 +1,76 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+patch_file="$(pwd)/../inchroot/patches/bzip2-CVE-2026-42250.patch"
+
+tarball=$(fetch \
+  "https://sourceware.org/pub/bzip2/bzip2-$CRUSOE_BZIP2_VERSION.$CRUSOE_BZIP2_SUFFIX" \
+  "$CRUSOE_BZIP2_SHA256")
+
+work="/tmp/bootable-bzip2-$CRUSOE_BZIP2_VERSION"
+rm -rf "$work"
+mkdir -p "$work/src32" "$work/src64"
+tar xf "$tarball" -C "$work/src32"
+tar xf "$tarball" -C "$work/src64"
+
+src32="$work/src32/bzip2-$CRUSOE_BZIP2_VERSION"
+src64="$work/src64/bzip2-$CRUSOE_BZIP2_VERSION"
+
+patch -d "$src32" -p1 < "$patch_file"
+patch -d "$src64" -p1 < "$patch_file"
+
+# Install library and manual files in Crusoe's standard locations. The 32-bit
+# build goes under /usr/lib; the 64-bit build goes under /usr/lib64.
+for src in "$src32" "$src64"; do
+  sed -i \
+    -e 's@$(PREFIX)/man@$(PREFIX)/share/man@g' \
+    -e 's@\(ln -s -f \)$(PREFIX)/bin/@\1@g' \
+    "$src/Makefile"
+done
+sed -i 's@$(PREFIX)/lib@$(PREFIX)/lib64@g' "$src64/Makefile"
+
+# Install the 32-bit build first; the 64-bit build owns shared files.
+make -C "$src32" \
+  -j"$(nproc)" \
+  CC="gcc -m32" \
+  PREFIX="$target_root/usr" \
+  install
+make -C "$src64" \
+  -j"$(nproc)" \
+  CC="gcc -m64" \
+  PREFIX="$target_root/usr" \
+  install
+
+# Rebuild the shared libraries with PIC flags and install each ABI separately.
+make -C "$src32" clean
+make -C "$src32" \
+  -j"$(nproc)" \
+  -f Makefile-libbz2_so \
+  CC="gcc -m32"
+install -m 0755 "$src32/libbz2.so.1.0.8" "$target_root/usr/lib/"
+ln -sfnT libbz2.so.1.0.8 "$target_root/usr/lib/libbz2.so.1.0"
+ln -sfnT libbz2.so.1.0 "$target_root/usr/lib/libbz2.so"
+
+make -C "$src64" clean
+make -C "$src64" \
+  -j"$(nproc)" \
+  -f Makefile-libbz2_so \
+  CC="gcc -m64"
+install -m 0755 "$src64/libbz2.so.1.0.8" "$target_root/usr/lib64/"
+ln -sfnT libbz2.so.1.0.8 "$target_root/usr/lib64/libbz2.so.1.0"
+ln -sfnT libbz2.so.1.0 "$target_root/usr/lib64/libbz2.so"
+
+# Keep the command-line tools native to the 64-bit target.
+install -m 0755 "$src64/bzip2-shared" "$target_root/usr/bin/bzip2"
+ln -sfnT bzip2 "$target_root/usr/bin/bunzip2"
+ln -sfnT bzip2 "$target_root/usr/bin/bzcat"
+
+ldconfig -r "$target_root"
+
+rm -rf "$work"

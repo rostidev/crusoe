@@ -6,6 +6,8 @@ source ../versions
 CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
 source ../fetch
 
+target_root=/mnt
+
 gcc_tarball=$(fetch \
   "https://ftp.gnu.org/gnu/gcc/gcc-$CRUSOE_GCC_VERSION/gcc-$CRUSOE_GCC_VERSION.$CRUSOE_GCC_SUFFIX" \
   "$CRUSOE_GCC_SHA256")
@@ -25,7 +27,7 @@ gettext_tarball=$(fetch \
   "https://ftp.gnu.org/gnu/gettext/gettext-$CRUSOE_GETTEXT_VERSION.$CRUSOE_GETTEXT_SUFFIX" \
   "$CRUSOE_GETTEXT_SHA256")
 
-work="/tmp/gcc-$CRUSOE_GCC_VERSION"
+work="/tmp/bootable-gcc-$CRUSOE_GCC_VERSION"
 rm -rf "$work"
 mkdir -p "$work"
 tar xf "$gcc_tarball" -C "$work"
@@ -59,6 +61,13 @@ triplet=$(gcc -dumpmachine)
   --disable-multiarch
 
 make -j"$(nproc)"
+
+# Install into the chroot.
 make install
+ldconfig
+
+# Install the same native compiler and runtimes into the target.
+make DESTDIR="$target_root" install
+ldconfig -r "$target_root"
 
 rm -rf "$work"
