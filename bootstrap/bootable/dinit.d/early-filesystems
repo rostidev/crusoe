@@ -1,0 +1,6 @@
+# Mount the pseudo-filesystems needed by the initial userspace.
+# This also prompts Dinit to reopen its control socket after /run is mounted.
+type = scripted
+command = /etc/dinit.d/early-filesystems.sh start
+restart = false
+options = starts-rwfs

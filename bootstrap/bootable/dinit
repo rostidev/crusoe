@@ -1,0 +1,54 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+script_dir=$(pwd)
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://github.com/davmac314/dinit/archive/refs/tags/v$CRUSOE_DINIT_VERSION.$CRUSOE_DINIT_SUFFIX" \
+  "$CRUSOE_DINIT_SHA256")
+
+work="/tmp/bootable-dinit-$CRUSOE_DINIT_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/dinit-$CRUSOE_DINIT_VERSION"
+cd "$src"
+
+CXX=g++ \
+  CPPFLAGS_LIBCAP="$(pkg-config --cflags libcap)" \
+  LDFLAGS_LIBCAP="$(pkg-config --libs libcap)" \
+  ./configure \
+    --enable-shutdown \
+    --enable-cgroups \
+    --enable-capabilities \
+    --enable-ioprio \
+    --enable-oom-adj \
+    --enable-utmpx \
+    --enable-initgroups
+
+make -j"$(nproc)"
+
+# Install Dinit into the target.
+make DESTDIR="$target_root" install
+
+# Install the initial service definitions into the target.
+install -d -m 0755 "$target_root/etc/dinit.d"
+install -m 0644 "$script_dir/dinit.d/boot" "$target_root/etc/dinit.d/boot"
+install -m 0644 \
+  "$script_dir/dinit.d/early-filesystems" \
+  "$target_root/etc/dinit.d/early-filesystems"
+install -m 0644 \
+  "$script_dir/dinit.d/console-shell" \
+  "$target_root/etc/dinit.d/console-shell"
+install -m 0755 \
+  "$script_dir/dinit.d/early-filesystems.sh" \
+  "$target_root/etc/dinit.d/early-filesystems.sh"
+
+rm -rf "$work"

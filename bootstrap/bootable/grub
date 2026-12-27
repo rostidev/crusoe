@@ -101,10 +101,28 @@ set timeout=5
 
 search --no-floppy --fs-uuid --set=root $root_fs_uuid
 
-menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION' {
+menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION (Dinit)' {
   insmod all_video
   set gfxpayload=auto
-  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=tty0 quiet
+  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=tty0 quiet init=/usr/bin/dinit
+}
+
+menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION (Dinit, serial console)' {
+  insmod all_video
+  set gfxpayload=auto
+  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=ttyS0,115200n8 quiet init=/usr/bin/dinit
+}
+
+menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION (direct shell)' {
+  insmod all_video
+  set gfxpayload=auto
+  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=tty0 quiet init=/bin/sh
+}
+
+menuentry 'Crusoe Linux $CRUSOE_LINUX_VERSION (direct shell, serial console)' {
+  insmod all_video
+  set gfxpayload=auto
+  linux /boot/vmlinuz-$kernel_release root=PARTUUID=$root_partuuid rootwait rw console=ttyS0,115200n8 quiet init=/bin/sh
 }
 EOF
 

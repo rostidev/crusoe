@@ -1,0 +1,52 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://www.kernel.org/pub/linux/libs/security/linux-privs/libcap2/libcap-$CRUSOE_LIBCAP_VERSION.$CRUSOE_LIBCAP_SUFFIX" \
+  "$CRUSOE_LIBCAP_SHA256")
+
+work="/tmp/bootable-libcap-$CRUSOE_LIBCAP_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/libcap-$CRUSOE_LIBCAP_VERSION"
+
+# Build the native 64-bit capability library and its development metadata.
+make -C "$src/libcap" \
+  -j"$(nproc)" \
+  prefix=/usr \
+  lib=lib64 \
+  sbin=sbin \
+  SHARED=yes \
+  PTHREADS=no
+
+# Install into the chroot.
+make -C "$src/libcap" \
+  prefix=/usr \
+  lib=lib64 \
+  sbin=sbin \
+  SHARED=yes \
+  PTHREADS=no \
+  install
+ldconfig
+
+# Install into the target.
+make -C "$src/libcap" \
+  prefix=/usr \
+  lib=lib64 \
+  sbin=sbin \
+  SHARED=yes \
+  PTHREADS=no \
+  DESTDIR="$target_root" \
+  install
+ldconfig -r "$target_root"
+
+rm -rf "$work"

@@ -61,5 +61,7 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/bash
   ./bootable/coreutils
   ./bootable/util-linux
+  ./bootable/libcap
+  ./bootable/dinit
   ./bootable/grub
 fi

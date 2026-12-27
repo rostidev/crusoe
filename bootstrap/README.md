@@ -12,7 +12,7 @@ The bootstrap has four stages:
 | `prechroot` | Fedora host | Build the cross-toolchain and its Crusoe sysroot for 64-bit and 32-bit x86. |
 | `chroot` | Fedora host | Use the cross-toolchain to create the initial builder filesystem. |
 | `inchroot` | Builder chroot | Rebuild the builder's native libraries and prepare its build tools. |
-| `bootable` | Builder chroot | Build the target and install selected shared builds, including GCC, into both roots. |
+| `bootable` | Builder chroot | Build the target and install selected shared builds, including GCC and libcap, into both roots. |
 
 Package versions and source archive checksums are recorded in
 [`versions`](versions). The build scripts in each stage define the actual
@@ -213,17 +213,18 @@ under `/mnt`. Their current order is:
 4. Build elfutils, export kernel headers, then build the kernel and modules.
 5. Build target glibc for both ABIs, then ncurses for both ABIs, Bash, and
    Coreutils.
-6. Build util-linux and GRUB; install GRUB's BIOS boot code on the disk
-   containing the target partition mounted at `/mnt`.
+6. Build util-linux, libcap, and Dinit, then build GRUB and install its BIOS
+   boot code on the disk containing the target partition mounted at `/mnt`.
 
-GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, and Coreutils
-are each built once and installed into both the builder and target. This makes
-the builder use the same build output as the target. Bzip2 is built for both
-ABIs and installed into the target only; the inchroot build remains the
-builder's 64-bit bzip2. The other target-only installs are glibc, the kernel,
-the CA bundle, and util-linux. GRUB's native utilities and BIOS files are
-installed into both roots; its `grub-install` command runs in the builder and
-writes the target disk's boot code.
+GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, Coreutils,
+and libcap are each built once and installed into both the builder and target.
+This makes the builder use the same build output as the target. Bzip2 is built
+for both ABIs and installed into the target only; the inchroot build remains
+the builder's 64-bit bzip2. The other target-only installs are glibc, the
+kernel, the CA bundle, util-linux, and Dinit. Dinit's initial service
+definitions are also installed only into the target. GRUB's native utilities
+and BIOS files are installed into both roots; its `grub-install` command runs
+in the builder and writes the target disk's boot code.
 
 The GCC build applies
 [`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes
@@ -256,6 +257,20 @@ The target's util-linux build requests the upstream all-programs set and
 disables NLS, Python bindings, and systemd integration. The installed set
 includes commands such as `dmesg`, `mount`, `blkid`, `lsblk`, `findmnt`,
 `agetty`, `wall`, and `kill`.
+
+The bootable stage builds libcap's native 64-bit library and development files
+before Dinit. Dinit is compiled with support for shutdown, cgroups,
+capabilities, I/O priority, OOM score adjustment, utmpx, and supplementary
+group initialization. The target gets a `boot` service that starts the
+console-shell service after early filesystem setup. That setup mounts `/proc`,
+`/sys`, `/dev`, `/dev/pts`, `/dev/shm`, and `/run`, then creates `/run/lock`
+and `/run/udev`. It skips filesystems that are already mounted, so an
+initramfs can take over that early mount work later. Dinit's `starts-rwfs`
+notification makes it reopen its control socket after `/run` is mounted. If
+the root is later mounted read-only for a filesystem check, move that
+notification to a dedicated root-remount service after the check and before
+normal services start. The console-shell service restarts Bash if it exits,
+leaving Dinit running as PID 1.
 
 The bootable kmod build follows the compression libraries. Its `depmod` is
 used by `modules_install` to create module dependency indexes under the
@@ -310,13 +325,20 @@ passes the partition UUID to Linux as `root=PARTUUID=...`. The kernel command
 line includes `rootwait rw console=tty0 quiet`.
 
 The GRUB menu title uses the pinned Linux version. The kernel image name adds
-Crusoe's fixed `-crusoe` localversion. No `init=` argument is passed. With no
-init program installed, the kernel tries its normal init paths and falls back
-to `/bin/sh`, which is Bash in the target. The Bash step creates
-`/usr/bin/sh -> bash` in both roots; invoking Bash as `sh` puts it in POSIX
-mode. This is the intended shell-only first boot; Dinit has been selected for
-the normal system, but its package and service definitions are not installed
-yet.
+Crusoe's fixed `-crusoe` localversion. The default entry passes
+`init=/usr/bin/dinit`, so Dinit runs as PID 1 and starts the configured console
+shell. A second entry passes `init=/bin/sh` to retain a direct shell recovery
+path. Both entries also have serial-console variants that pass
+`console=ttyS0,115200n8` instead of `console=tty0`, allowing boot and shell
+interaction to be captured through the VM's serial console. The GRUB menu
+itself remains on the VGA display. The Bash step creates `/usr/bin/sh -> bash`
+in both roots; invoking Bash as `sh` puts it in POSIX mode.
+
+Dinit initially creates its control socket under the root filesystem's `/run`
+directory. The early-filesystems service mounts tmpfs over `/run` and uses
+Dinit's `starts-rwfs` notification to make Dinit recreate the socket there.
+If an initramfs mounts `/run` before starting Dinit, the service detects that
+existing mount and leaves it in place.
 
 The `quiet` option suppresses most routine kernel messages on the console;
 the kernel log remains available through the target's `dmesg` command. The
@@ -341,8 +363,7 @@ util-linux's `wall`. Coreutils supplies `/usr/bin/false` for the non-login
 `bin` and `daemon` accounts.
 
 The skeleton links `/var/run` to `/run` and `/var/lock` to `/run/lock`.
-The shell-only target does not create `/run/lock`; early boot setup must do
-that when Dinit is integrated, particularly if `/run` is mounted as tmpfs.
+Dinit's early-filesystems service creates `/run/lock` during startup.
 
 ## Planned target system
 
@@ -366,9 +387,10 @@ Repository tools such as DNF, createrepo_c, and GnuPG/RPM signing support will
 be useful when the first RPM repository is ready. They are not needed just to
 create RPM files.
 
-Crusoe has selected Dinit as its init and service manager. The normal system
-still needs Dinit service definitions, `/etc/fstab`, hostname and OS-release
-data, an administrator account, network configuration, SSH configuration and
+Crusoe has selected Dinit as its init and service manager. The bootable target
+has Dinit and a first console-shell service; the normal system still needs
+services for login, logging, storage, and networking, plus `/etc/fstab`,
+hostname and OS-release data, an administrator account, SSH configuration and
 host keys, firmware for selected hardware, and packages such as Shadow,
 e2fsprogs, procps-ng, timezone data, and managed CA certificates. The CA
 bundle copied during bootstrap is initial trust data from the Fedora host; a
