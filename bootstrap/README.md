@@ -213,18 +213,27 @@ under `/mnt`. Their current order is:
 4. Build elfutils, export kernel headers, then build the kernel and modules.
 5. Build target glibc for both ABIs, then ncurses for both ABIs, Bash, and
    Coreutils.
-6. Build util-linux, libcap, and Dinit, then build GRUB and install its BIOS
-   boot code on the disk containing the target partition mounted at `/mnt`.
+6. Build Python, Meson, and Ninja, then util-linux, libcap, and Dinit. Build
+   GRUB last and install its BIOS boot code on the disk containing the target
+   partition mounted at `/mnt`.
 
 GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, Coreutils,
-and libcap are each built once and installed into both the builder and target.
-This makes the builder use the same build output as the target. Bzip2 is built
-for both ABIs and installed into the target only; the inchroot build remains
-the builder's 64-bit bzip2. The other target-only installs are glibc, the
-kernel, the CA bundle, util-linux, and Dinit. Dinit's initial service
-definitions are also installed only into the target. GRUB's native utilities
-and BIOS files are installed into both roots; its `grub-install` command runs
-in the builder and writes the target disk's boot code.
+Meson, Ninja, and libcap are each built once and installed into both the builder
+and target. This makes the builder use the same build output as the target.
+Bzip2 is built for both ABIs and installed into the target only; the inchroot
+build remains the builder's 64-bit bzip2. Python is built for the target only;
+the builder already has Python from the inchroot stage. The other target-only
+installs are glibc, the kernel, the CA bundle, util-linux, and Dinit. Dinit's
+initial service definitions are also installed only into the target. GRUB's
+native utilities and BIOS files are installed into both roots; its
+`grub-install` command runs in the builder and writes the target disk's boot
+code.
+
+Python is built with shared libpython, without test-only modules or pip
+bootstrapping. The bootable dependency set does not build libffi or SQLite, so
+Python lacks `_ctypes` and `_sqlite3`; package builds needing them must add
+those dependencies and rebuild Python. Meson is assembled with upstream's
+zipapp tool. Ninja is built with upstream's bootstrap script.
 
 The GCC build applies
 [`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes

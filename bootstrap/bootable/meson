@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://github.com/mesonbuild/meson/releases/download/$CRUSOE_MESON_VERSION/meson-$CRUSOE_MESON_VERSION.$CRUSOE_MESON_SUFFIX" \
+  "$CRUSOE_MESON_SHA256")
+
+work="/tmp/bootable-meson-$CRUSOE_MESON_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/meson-$CRUSOE_MESON_VERSION"
+python3 "$src/packaging/create_zipapp.py" \
+  --outfile "$work/meson.pyz" \
+  --interpreter '/usr/bin/env python3' \
+  "$src"
+
+install -m 0755 "$work/meson.pyz" /usr/bin/meson
+install -m 0755 "$work/meson.pyz" "$target_root/usr/bin/meson"
+
+rm -rf "$work"

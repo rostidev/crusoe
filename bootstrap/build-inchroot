@@ -60,6 +60,9 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/ncurses
   ./bootable/bash
   ./bootable/coreutils
+  ./bootable/python
+  ./bootable/meson
+  ./bootable/ninja
   ./bootable/util-linux
   ./bootable/libcap
   ./bootable/dinit

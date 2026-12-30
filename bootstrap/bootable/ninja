@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://github.com/ninja-build/ninja/archive/refs/tags/v$CRUSOE_NINJA_VERSION.$CRUSOE_NINJA_SUFFIX" \
+  "$CRUSOE_NINJA_SHA256")
+
+work="/tmp/bootable-ninja-$CRUSOE_NINJA_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/ninja-$CRUSOE_NINJA_VERSION"
+cd "$src"
+CXX=g++ python3 configure.py --bootstrap
+install -m 0755 ninja /usr/bin/ninja
+install -m 0755 ninja "$target_root/usr/bin/ninja"
+
+rm -rf "$work"
