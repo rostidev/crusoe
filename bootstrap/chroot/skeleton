@@ -23,10 +23,17 @@ chmod 0755 "$CHROOT"
 make_dirs 0755 \
   dev etc etc/ssl mnt proc run sys var \
   usr usr/bin usr/include usr/lib usr/lib64 usr/libexec usr/sbin usr/share \
-  bootstrap bootstrap/bootable bootstrap/inchroot bootstrap/sources
+  bootstrap bootstrap/bootable bootstrap/inchroot \
+  bootstrap/shared bootstrap/sources
 
 make_dirs 0700 root
 make_dirs 1777 tmp
+
+# Compatibility paths for the merged-/usr layout.
+ln -sfnT usr/bin "$CHROOT/bin"
+ln -sfnT usr/sbin "$CHROOT/sbin"
+ln -sfnT usr/lib "$CHROOT/lib"
+ln -sfnT usr/lib64 "$CHROOT/lib64"
 
 # LSB 5.0 requires root, bin, and daemon user/group names; root has UID/GID 0.
 if [[ ! -f "$CHROOT/etc/passwd" ]]; then
@@ -46,10 +53,9 @@ tty:x:5:
 EOF
 fi
 
-# Compatibility paths for the merged-/usr layout.
-ln -sfnT usr/bin "$CHROOT/bin"
-ln -sfnT usr/sbin "$CHROOT/sbin"
-ln -sfnT usr/lib "$CHROOT/lib"
-ln -sfnT usr/lib64 "$CHROOT/lib64"
+# Install the Readline settings shared with the bootable target.
+install -m 0644 \
+  "$CRUSOE/bootstrap/shared/files/inputrc" \
+  "$CHROOT/etc/inputrc"
 
 touch "$CHROOT/bootstrap/versions"

@@ -69,8 +69,9 @@ builder programs are 64-bit; the 32-bit libraries let its compiler link
 header-export steps run on Fedora and use the host's `rsync`; later in-chroot
 header exports use the builder's `rsync`, installed by the chroot stage.
 The builder skeleton creates `/root` with mode `0700` and `/tmp` with mode
-`1777`. The builder also has Readline settings for Bash: Delete removes the
-character under the cursor, and Up and Down search command history.
+`1777`. Both the builder and bootable target use the shared Readline settings
+in `bootstrap/shared/files/inputrc`: Delete removes the character under the
+cursor, and Up and Down search command history.
 
 The build creates a fresh `var/work/run-N` directory and removes it after a
 successful full build. If a step fails, that work directory remains for
@@ -110,6 +111,7 @@ script also provides these paths:
 | `/bootstrap/versions` | Pinned versions and checksums | Bind mount of `bootstrap/versions` |
 | `/bootstrap/inchroot` | Builder rebuild scripts | Bind mount of `bootstrap/inchroot` |
 | `/bootstrap/bootable` | Target build scripts | Bind mount of `bootstrap/bootable` |
+| `/bootstrap/shared` | Static files shared by build stages | Bind mount of `bootstrap/shared` |
 | `/mnt` | Target root filesystem | Mount of the selected partition |
 
 On entry, the script copies the host's resolver configuration to the builder's
@@ -136,6 +138,10 @@ Several bootable build scripts install the same build output into the builder
 and target, so `--bootable` updates selected builder components too. `/mnt`
 must be mounted from the intended target partition before running the bootable
 stage; `enter-chroot` does this automatically.
+
+The bootable skeleton is intended to run once on a fresh target. Rerunning it
+truncates `/var/log/wtmp` and `/var/log/btmp`, erasing their existing
+contents.
 
 An older single-ABI builder cannot gain the cross-toolchain and initial glibc
 multilib layout by running `--inchroot`; recreate the host-side builder with
@@ -228,7 +234,8 @@ under `/mnt`. Every bootable-stage build installs its result into that target;
 steps may also install into the builder when later builds need it there. Their
 current order is:
 
-1. Create the target skeleton and build GCC.
+1. Create the target skeleton, including the shared Readline settings, and
+   build GCC.
 2. Build OpenSSL and the target CA bundle.
 3. Build zlib, XZ, Zstandard, and target bzip2, then build M4 and Flex,
    followed by kmod with zlib, XZ, and Zstandard support.
@@ -467,7 +474,7 @@ and `/etc/shells` only when each file is absent. Its group database includes
 `/usr/bin/sh`, and `/usr/bin/bash`, allowing `chsh` to validate those installed
 shells.
 
-For login history, it also creates missing `/var/log/wtmp` and `/var/log/btmp`
+For login history, it also creates `/var/log/wtmp` and `/var/log/btmp`
 files. On a fresh image, both are owned by `root:utmp`: `/var/log/wtmp` uses
 mode `0664`, while `/var/log/btmp` uses `0660`.
 
@@ -531,6 +538,18 @@ confirm that the target reads its shell list correctly:
 ```bash
 chroot /mnt /usr/bin/chsh --list-shells
 ```
+
+Confirm that both environments received the same Readline settings:
+
+```bash
+cmp /bootstrap/shared/files/inputrc /etc/inputrc
+cmp /bootstrap/shared/files/inputrc /mnt/etc/inputrc
+stat -c '%A %a %U:%G %n' /etc/inputrc /mnt/etc/inputrc
+```
+
+Both `cmp` commands should produce no output, and both files should have mode
+`0644`. The target file should be `root:root`; builder ownership depends on the
+user who ran the host-side build.
 
 Next, check that the target's native build tools start successfully. These
 commands run from the builder, but each `chroot` command executes a program

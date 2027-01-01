@@ -49,6 +49,11 @@ if [[ ! -d "$CRUSOE/bootstrap/bootable" ]]; then
   exit 1
 fi
 
+if [[ ! -d "$CRUSOE/bootstrap/shared" ]]; then
+  echo "enter-chroot: missing shared directory at $CRUSOE/bootstrap/shared" >&2
+  exit 1
+fi
+
 if [[ ! -f "$CRUSOE/bootstrap/versions" ]]; then
   echo "enter-chroot: missing version manifest at $CRUSOE/bootstrap/versions" >&2
   exit 1
@@ -64,7 +69,12 @@ if [[ ! -f "$CRUSOE/bootstrap/fetch" ]]; then
   exit 1
 fi
 
-for dir in dev proc sys run bootstrap/sources bootstrap/inchroot bootstrap/bootable; do
+# Create the shared mount point for builders created by earlier versions.
+install -d -m 0755 "$CHROOT/bootstrap/shared"
+
+for dir in \
+  dev proc sys run \
+  bootstrap/sources bootstrap/inchroot bootstrap/bootable bootstrap/shared; do
   if [[ ! -d "$CHROOT/$dir" ]]; then
     echo "enter-chroot: missing mount point $CHROOT/$dir; run ./bootstrap/build first" >&2
     exit 1
@@ -171,6 +181,9 @@ mounts+=("$CHROOT/bootstrap/inchroot")
 
 mount --bind "$CRUSOE/bootstrap/bootable" "$CHROOT/bootstrap/bootable"
 mounts+=("$CHROOT/bootstrap/bootable")
+
+mount --bind "$CRUSOE/bootstrap/shared" "$CHROOT/bootstrap/shared"
+mounts+=("$CHROOT/bootstrap/shared")
 
 mount --bind "$CRUSOE/bootstrap/versions" "$CHROOT/bootstrap/versions"
 mounts+=("$CHROOT/bootstrap/versions")

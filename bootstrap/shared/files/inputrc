@@ -1,4 +1,4 @@
-# Readline settings for the Crusoe builder chroot.
+# Readline settings for Crusoe.
 
 set meta-flag on
 set input-meta on

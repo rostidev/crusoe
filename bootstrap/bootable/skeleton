@@ -81,10 +81,11 @@ EOF
 fi
 umask 022
 
-# Create persistent login-history files without truncating existing records.
-if [[ ! -e "$target_root/var/log/wtmp" ]]; then
-  install -m 0664 -o 0 -g 22 /dev/null "$target_root/var/log/wtmp"
-fi
-if [[ ! -e "$target_root/var/log/btmp" ]]; then
-  install -m 0660 -o 0 -g 22 /dev/null "$target_root/var/log/btmp"
-fi
+# Install the Readline settings shared with the builder.
+install -m 0644 \
+  /bootstrap/shared/files/inputrc \
+  "$target_root/etc/inputrc"
+
+# Create persistent login-history files.
+install -m 0664 -o 0 -g 22 /dev/null "$target_root/var/log/wtmp"
+install -m 0660 -o 0 -g 22 /dev/null "$target_root/var/log/btmp"
