@@ -1,0 +1,3 @@
+auth      required   pam_rootok.so
+account   required   pam_permit.so
+password  required   pam_unix.so yescrypt

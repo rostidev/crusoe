@@ -50,12 +50,21 @@ daemon:x:2:
 tty:x:5:
 EOF
 fi
+if [[ ! -f "$target_root/etc/shells" ]]; then
+  cat > "$target_root/etc/shells" <<'EOF'
+/bin/sh
+/bin/bash
+/usr/bin/sh
+/usr/bin/bash
+EOF
+fi
 
-# Keep password authentication locked until a password is deliberately set.
+# Root starts with an empty password; the login PAM policy permits it only
+# for root on terminals listed in /etc/securetty.
 umask 077
 if [[ ! -f "$target_root/etc/shadow" ]]; then
   cat > "$target_root/etc/shadow" <<'EOF'
-root:!:::::::
+root::::::::
 bin:!:::::::
 daemon:!:::::::
 EOF

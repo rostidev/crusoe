@@ -1,0 +1,86 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://github.com/linux-pam/linux-pam/releases/download/v$CRUSOE_LINUX_PAM_VERSION/Linux-PAM-$CRUSOE_LINUX_PAM_VERSION.$CRUSOE_LINUX_PAM_SUFFIX" \
+  "$CRUSOE_LINUX_PAM_SHA256")
+
+work="/tmp/bootable-linux-pam-$CRUSOE_LINUX_PAM_VERSION"
+rm -rf "$work"
+mkdir -p "$work/src"
+tar xf "$tarball" -C "$work/src"
+
+src="$work/src/Linux-PAM-$CRUSOE_LINUX_PAM_VERSION"
+
+common_meson_options=(
+  --prefix=/usr
+  --sysconfdir=/etc
+  --buildtype=release
+  -Ddocs=disabled
+  -Di18n=disabled
+  -Daudit=disabled
+  -Deconf=disabled
+  -Dlogind=disabled
+  -Delogind=disabled
+  -Dpwaccess=disabled
+  -Dselinux=disabled
+  -Dnis=disabled
+  -Dpam_userdb=disabled
+  -Dpam_unix=enabled
+  -Dexamples=false
+)
+
+cat > "$work/cross32.ini" <<EOF
+[binaries]
+c = ['gcc', '-m32']
+ar = 'ar'
+strip = 'strip'
+pkg-config = 'pkg-config'
+
+[host_machine]
+system = 'linux'
+cpu_family = 'x86'
+cpu = 'i686'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+pkg_config_libdir = ['/usr/lib/pkgconfig', '/usr/share/pkgconfig']
+EOF
+
+build32="$work/build32"
+meson setup "$build32" "$src" \
+  --cross-file "$work/cross32.ini" \
+  "${common_meson_options[@]}" \
+  --libdir=lib
+ninja -C "$build32" -j"$(nproc)"
+
+build64="$work/build64"
+CC='gcc -m64' meson setup "$build64" "$src" \
+  "${common_meson_options[@]}" \
+  --libdir=lib64
+ninja -C "$build64" -j"$(nproc)"
+
+# Install both ABIs into the builder so later native packages use this PAM.
+ninja -C "$build32" install
+ninja -C "$build64" install
+ldconfig
+
+# Install the same builds into the target.
+DESTDIR="$target_root" ninja -C "$build32" install
+DESTDIR="$target_root" ninja -C "$build64" install
+chmod 4755 "$target_root/usr/sbin/unix_chkpwd"
+ldconfig -r "$target_root"
+
+# Linux-PAM installs this systemd-only helper unit even though Crusoe uses Dinit.
+rm -f /usr/lib/systemd/system/pam_namespace.service
+rm -f "$target_root/usr/lib/systemd/system/pam_namespace.service"
+
+rm -rf "$work"

@@ -63,7 +63,11 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/python
   ./bootable/meson
   ./bootable/ninja
+  ./bootable/libxcrypt
+  ./bootable/linux-pam
   ./bootable/util-linux
+  ./bootable/shadow
+  ./bootable/pam-config
   ./bootable/libcap
   ./bootable/dinit
   ./bootable/grub

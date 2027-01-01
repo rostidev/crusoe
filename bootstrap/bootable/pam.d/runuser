@@ -1,0 +1,3 @@
+# runuser does not request a password; pam_rootok supplies its auth stack.
+auth      sufficient pam_rootok.so
+session   required   pam_unix.so

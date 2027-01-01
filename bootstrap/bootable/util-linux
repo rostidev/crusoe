@@ -35,6 +35,14 @@ CC=gcc "$src/configure" \
 
 make -j"$(nproc)"
 make DESTDIR="$target_root" install
+
+# util-linux does not mark these login tools setuid during make install.
+# They need root privileges for unprivileged account and group changes.
+chmod 4755 \
+  "$target_root/usr/bin/chfn" \
+  "$target_root/usr/bin/chsh" \
+  "$target_root/usr/bin/newgrp"
+
 ldconfig -r "$target_root"
 
 rm -rf "$work"

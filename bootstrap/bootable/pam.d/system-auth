@@ -1,0 +1,11 @@
+# Shared authentication, password, and account policy for local services.
+# With silent in faillock.conf, required delays lock denial until after
+# the password prompt.
+auth      required  pam_faillock.so preauth
+auth      [success=1 default=bad] pam_unix.so
+auth      [default=die] pam_faillock.so authfail
+auth      sufficient pam_faillock.so authsucc
+auth      required pam_deny.so
+account   required  pam_unix.so
+password  required  pam_unix.so yescrypt
+session   required  pam_unix.so

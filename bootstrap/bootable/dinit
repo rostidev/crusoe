@@ -45,8 +45,8 @@ install -m 0644 \
   "$script_dir/dinit.d/early-filesystems" \
   "$target_root/etc/dinit.d/early-filesystems"
 install -m 0644 \
-  "$script_dir/dinit.d/console-shell" \
-  "$target_root/etc/dinit.d/console-shell"
+  "$script_dir/dinit.d/console-login" \
+  "$target_root/etc/dinit.d/console-login"
 install -m 0755 \
   "$script_dir/dinit.d/early-filesystems.sh" \
   "$target_root/etc/dinit.d/early-filesystems.sh"

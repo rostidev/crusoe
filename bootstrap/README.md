@@ -26,9 +26,19 @@ configuration and installation steps.
 - [Multilib and filesystem layout](#multilib-and-filesystem-layout)
 - [Inchroot stage](#inchroot-stage-rebuild-the-builder)
 - [Bootable stage](#bootable-stage-build-the-first-target-system)
+  - [Build order and installation layout](#build-order-and-installation-layout)
+  - [Libraries and ABI layout](#libraries-and-abi-layout)
+  - [Account tools and authentication](#account-tools-and-authentication)
+  - [Dinit and early boot](#dinit-and-early-boot)
+  - [Kernel, modules, and boot files](#kernel-modules-and-boot-files)
 - [First boot and current disk setup](#first-boot-and-current-disk-setup)
+  - [GRUB and kernel boot](#grub-and-kernel-boot)
+  - [Dinit control socket and console](#dinit-control-socket-and-console)
+  - [Initial accounts and security](#initial-accounts-and-security)
+- [Verify the bootable image](#verify-the-bootable-image)
 - [Planned target system](#planned-target-system)
 - [Build files and environment](#build-files-and-environment)
+- [References](#references)
 
 ## Build the initial builder on Fedora
 
@@ -203,37 +213,37 @@ both roots.
 
 ## Bootable stage: build the first target system
 
-The bootable scripts run inside the builder and install the initial target
-under `/mnt`. Their current order is:
+### Build order and installation layout
 
-1. Create the target skeleton.
-2. Build GCC, then OpenSSL and the target CA bundle.
+The bootable scripts run inside the builder and install the initial target
+under `/mnt`. Every bootable-stage build installs its result into that target;
+steps may also install into the builder when later builds need it there. Their
+current order is:
+
+1. Create the target skeleton and build GCC.
+2. Build OpenSSL and the target CA bundle.
 3. Build zlib, XZ, Zstandard, and target bzip2, then build kmod with zlib, XZ,
    and Zstandard support.
 4. Build elfutils, export kernel headers, then build the kernel and modules.
 5. Build target glibc for both ABIs, then ncurses for both ABIs, Bash, and
    Coreutils.
-6. Build Python, Meson, and Ninja, then util-linux, libcap, and Dinit. Build
-   GRUB last and install its BIOS boot code on the disk containing the target
-   partition mounted at `/mnt`.
+6. Build Python, Meson, Ninja, libxcrypt, and Linux-PAM, then build util-linux
+   and Shadow with one provider for each account utility. Install the target
+   PAM policy, build libcap and Dinit, then build GRUB and install its BIOS
+   boot code on the disk containing the target partition mounted at `/mnt`.
 
 GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, Coreutils,
-Meson, Ninja, and libcap are each built once and installed into both the builder
-and target. This makes the builder use the same build output as the target.
-Bzip2 is built for both ABIs and installed into the target only; the inchroot
-build remains the builder's 64-bit bzip2. Python is built for the target only;
-the builder already has Python from the inchroot stage. The other target-only
-installs are glibc, the kernel, the CA bundle, util-linux, and Dinit. Dinit's
-initial service definitions are also installed only into the target. GRUB's
-native utilities and BIOS files are installed into both roots; its
-`grub-install` command runs in the builder and writes the target disk's boot
-code.
-
-Python is built with shared libpython, without test-only modules or pip
-bootstrapping. The bootable dependency set does not build libffi or SQLite, so
-Python lacks `_ctypes` and `_sqlite3`; package builds needing them must add
-those dependencies and rebuild Python. Meson is assembled with upstream's
-zipapp tool. Ninja is built with upstream's bootstrap script.
+Meson, Ninja, libxcrypt, Linux-PAM, and libcap are built in this stage and
+installed into both the builder and target. This makes the builder use the
+same build output as the target. Bzip2 is built for both ABIs and installed
+into the target only; the inchroot build remains the builder's 64-bit bzip2.
+Python is built for the target only; the builder already has Python from the
+inchroot stage. Python, Meson, and Ninja are native 64-bit build tools in the
+target. The other target-only installs are glibc, the kernel, the CA bundle,
+util-linux, Shadow, and Dinit. The PAM policy and Dinit service definitions
+are also installed only into the target. GRUB's native utilities
+and BIOS files are installed into both roots; its `grub-install` command runs
+in the builder and writes the target disk's boot code.
 
 The GCC build applies
 [`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes
@@ -241,6 +251,8 @@ GCC's first bootstrap stage from C++14 to C++17 because the bundled ISL build
 includes a C++17 test; it does not change the installed `g++` language mode.
 The same native GCC build is installed into the builder and staged into the
 target, including its compiler runtimes.
+
+### Libraries and ABI layout
 
 The OpenSSL build installs 32-bit runtime libraries and then the native
 64-bit build's command, headers, and shared configuration files in each root.
@@ -255,31 +267,87 @@ libraries. Bzip2's 64-bit build supplies the final shared header and
 command-line tools. The ncurses install keeps the shared headers and terminfo
 data from the 64-bit build while retaining the 32-bit libraries. The ncurses
 builds retain wide-character support and use `--with-termlib=tinfo`, which
-provides the `libtinfo` name that Bash's configure script probes. Bash,
+provides the `libtinfo` name that Bash's configure script probes. Python, Bash,
 Coreutils, and util-linux are currently built for the native 64-bit ABI.
 The bootable Coreutils build follows OpenSSL with support enabled, so it links
 against the `libcrypto` build installed in both roots. Its configure step sets
 `FORCE_UNSAFE_CONFIGURE=1` because Coreutils refuses to configure as root by
 default and this in-chroot build runs as root.
 
-The target's util-linux build requests the upstream all-programs set and
-disables NLS, Python bindings, and systemd integration. The installed set
-includes commands such as `dmesg`, `mount`, `blkid`, `lsblk`, `findmnt`,
-`agetty`, `wall`, and `kill`.
+The bootable dependency set does not build libffi or SQLite. Since CPython
+discovers some optional modules from installed headers and libraries, this
+stage does not promise the `_ctypes` or `_sqlite3` modules; package builds that
+need them must add those dependencies and rebuild Python.
+
+### Account tools and authentication
+
+The target's util-linux build requests the upstream all-programs set, with
+Linux-PAM already installed in the builder so its PAM-aware account tools can
+be built. It disables NLS, Python bindings, and systemd integration. util-linux
+provides `login`, `su`, `runuser`, `chfn`, `chsh`, `nologin`, `newgrp`,
+`sulogin`, and `vipw`. Shadow disables those overlapping programs and its
+legacy `faillog` tool; it supplies `passwd` and the remaining account-
+management commands. The util-linux set also includes commands such as
+`dmesg`, `mount`, `blkid`, `lsblk`, `findmnt`, `agetty`, `wall`, and `kill`.
+
+The build explicitly marks `chfn`, `chsh`, and `newgrp` setuid root (mode
+`4755`), because util-linux's install rules do not do this. This allows
+unprivileged account and group changes while preserving the configured
+authentication and group-membership checks.
+
+Linux-PAM and libxcrypt provide the authentication modules and password
+hashing; both libraries are built for the 32-bit and 64-bit ABIs in the
+builder and target. Python runs Meson, and Ninja executes the generated build
+rules. The builder uses its inchroot Python for this build; the target gets
+Python, Meson, and Ninja for future RPM package builds. Shadow is built with
+PAM support and yescrypt. Its PAM-enabled `passwd` uses the installed policy.
+The bootable PAM policy is installed after util-linux and Shadow so it
+explicitly configures the selected providers. In the target, `unix_chkpwd` is
+installed setuid root so PAM can verify shadow passwords for non-root callers.
+Crusoe does not build Shadow's legacy `faillog`; account lockout uses
+Linux-PAM's `pam_faillock` module and `faillock` command instead.
+The separate `runuser` and `runuser-l` PAM services provide session handling.
+They use a `pam_rootok` authentication stub and do not request a password.
+
+Console login, `su`, `chfn`, and `chsh` lock an account after five consecutive
+failed authentications within 15 minutes. Regular accounts unlock after 10
+minutes; root is also subject to lockout, with a 5-minute timeout. The policy
+keeps the initial empty root password exception only for console login.
+Failure tallies live under `/run/faillock`, which is on tmpfs, so lockouts
+clear on reboot. The early-filesystems service creates that directory owned by
+root with mode `0755` before starting the login prompt. The `silent` setting
+suppresses the module's lock message, while `required` lets the ordinary
+password prompt run before denying a locked authentication.
+
+Crusoe currently uses its downstream Shadow 4.21.1 release carrying
+[PR #1866](https://github.com/shadow-maint/shadow/pull/1866), pinned by the
+release tarball's SHA-256 in `versions`. The downstream configure options let
+the build omit commands provided by util-linux and the legacy `faillog`.
+
+### Dinit and early boot
 
 The bootable stage builds libcap's native 64-bit library and development files
 before Dinit. Dinit is compiled with support for shutdown, cgroups,
 capabilities, I/O priority, OOM score adjustment, utmpx, and supplementary
 group initialization. The target gets a `boot` service that starts the
-console-shell service after early filesystem setup. That setup mounts `/proc`,
-`/sys`, `/dev`, `/dev/pts`, `/dev/shm`, and `/run`, then creates `/run/lock`
-and `/run/udev`. It skips filesystems that are already mounted, so an
-initramfs can take over that early mount work later. Dinit's `starts-rwfs`
-notification makes it reopen its control socket after `/run` is mounted. If
-the root is later mounted read-only for a filesystem check, move that
-notification to a dedicated root-remount service after the check and before
-normal services start. The console-shell service restarts Bash if it exits,
-leaving Dinit running as PID 1.
+console-login service after early filesystem setup.
+
+That setup mounts `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm`, and `/run`,
+then creates `/run/lock` and `/run/udev`, the root-owned `/run/faillock` tally
+directory, and `/run/utmp` for login accounting. It skips filesystems that are
+already mounted, so an initramfs can take over that early mount work later.
+Dinit's `starts-rwfs` notification makes it reopen its control socket after
+`/run` is mounted. If the root is later mounted read-only for a filesystem
+check, move that notification to a dedicated root-remount service after the
+check and before normal services start.
+
+The console-login service runs util-linux's `agetty`, which starts util-linux's
+PAM-aware `login`. Its `console` port argument is relative to `/dev` and
+therefore selects `/dev/console`; passing an absolute `/dev/console` path would
+be incorrect. Dinit restarts `agetty` after logout, leaving Dinit running as
+PID 1.
+
+### Kernel, modules, and boot files
 
 The bootable kmod build follows the compression libraries. Its `depmod` is
 used by `modules_install` to create module dependency indexes under the
@@ -311,6 +379,8 @@ for host tools. The target kernel itself does not need OpenSSL at runtime.
 
 ## First boot and current disk setup
 
+### GRUB and kernel boot
+
 The current test setup uses `/dev/vdb1`, an ext4 partition on `/dev/vdb` with
 an MBR partition table. The machine has been confirmed to boot in legacy BIOS
 mode. The GRUB script detects the whole disk containing the partition mounted
@@ -336,12 +406,14 @@ line includes `rootwait rw console=tty0 quiet`.
 The GRUB menu title uses the pinned Linux version. The kernel image name adds
 Crusoe's fixed `-crusoe` localversion. The default entry passes
 `init=/usr/bin/dinit`, so Dinit runs as PID 1 and starts the configured console
-shell. A second entry passes `init=/bin/sh` to retain a direct shell recovery
-path. Both entries also have serial-console variants that pass
+login. A separate direct-shell entry passes `init=/bin/sh` to retain a recovery
+path. Both boot modes also have serial-console variants that pass
 `console=ttyS0,115200n8` instead of `console=tty0`, allowing boot and shell
 interaction to be captured through the VM's serial console. The GRUB menu
 itself remains on the VGA display. The Bash step creates `/usr/bin/sh -> bash`
 in both roots; invoking Bash as `sh` puts it in POSIX mode.
+
+### Dinit control socket and console
 
 Dinit initially creates its control socket under the root filesystem's `/run`
 directory. The early-filesystems service mounts tmpfs over `/run` and uses
@@ -359,20 +431,75 @@ the boot setup needs early userspace for encrypted root, LVM, RAID, or drivers
 loaded as modules. The configured virtio network driver is built in, but
 userspace network configuration still needs to be added.
 
+### Initial accounts and security
+
 The skeleton creates `/root` with mode `0700`, `/tmp` and `/var/tmp` with mode
-`1777`, merged-`/usr` links, and basic account files. LSB 5.0 specifies
-the `root`, `bin`, and `daemon` user and group names; it requires UID and GID
-0 for root but does not assign numeric IDs to `bin` and `daemon`. Crusoe
-assigns UID and GID 1 to `bin`, and UID and GID 2 to `daemon`. The skeleton
-creates `/etc/passwd`, `/etc/group`, `/etc/shadow`, and `/etc/gshadow` only
-when each file is absent; later runs leave existing files untouched. The
-initial shadow entries lock the passwords for root, bin, and daemon. The
-skeleton also creates the conventional `tty` group (GID 5), used by
-util-linux's `wall`. Coreutils supplies `/usr/bin/false` for the non-login
-`bin` and `daemon` accounts.
+`1777`, merged-`/usr` links, and basic account files. LSB 5.0 specifies the
+`root`, `bin`, and `daemon` user and group names; it requires UID and GID 0 for
+root but does not assign numeric IDs to `bin` and `daemon`. Crusoe assigns UID
+and GID 1 to `bin`, and UID and GID 2 to `daemon`.
+
+The skeleton creates `/etc/passwd`, `/etc/group`, `/etc/shadow`, `/etc/gshadow`,
+and `/etc/shells` only when each file is absent; later runs leave existing files
+untouched. The initial `/etc/shells` lists `/bin/sh`, `/bin/bash`, `/usr/bin/sh`,
+and `/usr/bin/bash`, allowing `chsh` to validate those installed shells.
+
+The initial root password is empty, while the bin and daemon passwords remain
+locked. The PAM login policy permits an empty password only for root and only
+on a terminal listed in `/etc/securetty` (`console`, `tty0`, or `ttyS0`). On
+the first Dinit login, enter `root` and submit an empty password, then run
+`passwd` to set a password. PAM stores new passwords with yescrypt. Until a
+password is set, root can log in with a blank password on those local consoles.
+Five failed attempts within 15 minutes temporarily lock root out for five
+minutes.
+
+The direct-shell GRUB recovery entries bypass login and PAM. This bootstrap
+system is intended for controlled local bring-up: anyone with physical console
+access can use the blank-password login, and anyone able to use the direct-shell
+GRUB entries can bypass PAM. Set a root password and restrict console and
+boot-menu access before using it in a less trusted setting.
+
+The skeleton also creates the conventional `tty` group (GID 5), used by
+util-linux's `wall`. Coreutils supplies `/usr/bin/false` for the non-login `bin`
+and `daemon` accounts.
 
 The skeleton links `/var/run` to `/run` and `/var/lock` to `/run/lock`.
 Dinit's early-filesystems service creates `/run/lock` during startup.
+
+## Verify the bootable image
+
+After a build, you can check the image before booting it. Run these commands
+inside the builder chroot with the target mounted at `/mnt`.
+
+Validate the dinit service definitions from within the target root:
+
+```bash
+chroot /mnt /usr/bin/dinit-check -d /etc/dinit.d \
+  console-login boot early-filesystems
+```
+
+A successful check reports `No problems found.` Next, confirm the console
+login command and account-tool permissions:
+
+```bash
+grep '^command =' /mnt/etc/dinit.d/console-login
+stat -c '%A %a %U:%G %n' \
+  /mnt/usr/bin/chfn /mnt/usr/bin/chsh /mnt/usr/bin/newgrp
+```
+
+The command should end in `/usr/bin/login console`, and all three tools should
+be `root:root` with mode `4755`. You can also confirm that the target reads its
+shell list correctly:
+
+```bash
+chroot /mnt /usr/bin/chsh --list-shells
+```
+
+Finally, boot the serial-console Dinit entry for a runtime smoke test. Confirm
+that the login prompt appears and remains stable. On a fresh image, log in as
+`root` with an empty password, set a root password with `passwd`, and create a
+password-protected test user before testing `chfn`, `chsh`, and `newgrp` as that
+user.
 
 ## Planned target system
 
@@ -397,11 +524,11 @@ be useful when the first RPM repository is ready. They are not needed just to
 create RPM files.
 
 Crusoe has selected Dinit as its init and service manager. The bootable target
-has Dinit and a first console-shell service; the normal system still needs
-services for login, logging, storage, and networking, plus `/etc/fstab`,
-hostname and OS-release data, an administrator account, SSH configuration and
-host keys, firmware for selected hardware, and packages such as Shadow,
-e2fsprogs, procps-ng, timezone data, and managed CA certificates. The CA
+has Dinit and a first PAM-backed root console login; a regular system still
+needs services for logging, storage, and networking, plus `/etc/fstab`,
+hostname and OS-release data, non-root accounts, SSH configuration and host
+keys, firmware for selected hardware, and packages such as e2fsprogs,
+procps-ng, timezone data, and managed CA certificates. The CA
 bundle copied during bootstrap is initial trust data from the Fedora host; a
 Crusoe CA-certificates package should replace it later. A separate logging
 service has not been selected yet.
@@ -412,8 +539,8 @@ configured. Portable OpenSSH can use a supported `libcrypto` implementation,
 including OpenSSL, and can be built without `libcrypto` with fewer available
 cryptographic algorithms. See the
 [OpenSSH installation instructions](https://github.com/openssh/openssh-portable/blob/master/INSTALL).
-If password authentication is configured through PAM, the target will also
-need Linux-PAM and libxcrypt.
+Linux-PAM and libxcrypt are already present for the initial local login. Other
+PAM-aware programs added later will need their own service policies.
 
 ## Build files and environment
 

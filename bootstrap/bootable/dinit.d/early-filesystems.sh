@@ -29,3 +29,10 @@ mount_if_needed /proc -t proc proc
 
 mkdir -p /run/lock /run/udev
 chmod 1777 /run/lock
+mkdir -p /run/faillock
+chown root:root /run/faillock
+chmod 0755 /run/faillock
+
+if [ ! -e /run/utmp ]; then
+  install -m 0644 /dev/null /run/utmp
+fi

@@ -1,0 +1,3 @@
+# Login-shell runuser uses the same session policy as ordinary runuser.
+auth      sufficient pam_rootok.so
+session   required   pam_unix.so

@@ -1,0 +1,9 @@
+# Keep an authenticated login prompt available on the boot console.
+# agetty prepends /dev/ to its port argument, so "console" opens /dev/console.
+# Passing /dev/console would incorrectly make it open /dev//dev/console.
+type = process
+command = /usr/sbin/agetty --noclear --login-program /usr/bin/login console
+restart = yes
+restart-limit-count = 0
+options = runs-on-console
+depends-on: early-filesystems

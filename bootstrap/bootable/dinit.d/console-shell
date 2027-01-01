@@ -1,6 +1,0 @@
-# Keep a root shell available on the boot console for this first system.
-type = process
-command = /usr/bin/bash
-restart = yes
-options = runs-on-console
-depends-on: early-filesystems

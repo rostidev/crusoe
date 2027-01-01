@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+target_root=/mnt
+pam_dir="$target_root/etc/pam.d"
+
+install -d -m 0755 "$pam_dir"
+for service in \
+  chfn chpasswd chsh login newusers other passwd \
+  runuser runuser-l su su-l system-auth; do
+  install -m 0644 "pam.d/$service" "$pam_dir/$service"
+done
+
+install -d -m 0755 "$target_root/etc/security"
+install -m 0644 pam/faillock.conf "$target_root/etc/security/faillock.conf"
+install -m 0644 securetty "$target_root/etc/securetty"
