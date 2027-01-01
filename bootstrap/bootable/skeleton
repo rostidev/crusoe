@@ -48,6 +48,7 @@ root:x:0:
 bin:x:1:
 daemon:x:2:
 tty:x:5:
+utmp:x:22:
 EOF
 fi
 if [[ ! -f "$target_root/etc/shells" ]]; then
@@ -75,6 +76,15 @@ root:!::
 bin:!::
 daemon:!::
 tty:!::
+utmp:!::
 EOF
 fi
 umask 022
+
+# Create persistent login-history files without truncating existing records.
+if [[ ! -e "$target_root/var/log/wtmp" ]]; then
+  install -m 0664 -o 0 -g 22 /dev/null "$target_root/var/log/wtmp"
+fi
+if [[ ! -e "$target_root/var/log/btmp" ]]; then
+  install -m 0660 -o 0 -g 22 /dev/null "$target_root/var/log/btmp"
+fi

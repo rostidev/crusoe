@@ -34,5 +34,7 @@ chown root:root /run/faillock
 chmod 0755 /run/faillock
 
 if [ ! -e /run/utmp ]; then
-  install -m 0644 /dev/null /run/utmp
+  install -m 0664 -o root -g utmp /dev/null /run/utmp
 fi
+chown root:utmp /run/utmp
+chmod 0664 /run/utmp

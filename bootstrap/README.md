@@ -334,8 +334,9 @@ console-login service after early filesystem setup.
 
 That setup mounts `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm`, and `/run`,
 then creates `/run/lock` and `/run/udev`, the root-owned `/run/faillock` tally
-directory, and `/run/utmp` for login accounting. It skips filesystems that are
-already mounted, so an initramfs can take over that early mount work later.
+directory, and `/run/utmp` for current-session accounting. The utmp file is
+owned by `root:utmp` with mode `0664`. It skips filesystems that are already
+mounted, so an initramfs can take over that early mount work later.
 Dinit's `starts-rwfs` notification makes it reopen its control socket after
 `/run` is mounted. If the root is later mounted read-only for a filesystem
 check, move that notification to a dedicated root-remount service after the
@@ -346,6 +347,10 @@ PAM-aware `login`. Its `console` port argument is relative to `/dev` and
 therefore selects `/dev/console`; passing an absolute `/dev/console` path would
 be incorrect. Dinit restarts `agetty` after logout, leaving Dinit running as
 PID 1.
+
+Dinit records boot time through `starts-rwfs`, and `login` updates utmp and
+wtmp after successful authentication. The skeleton also creates persistent
+`/var/log/wtmp` and `/var/log/btmp` files for `last` and `lastb`.
 
 ### Kernel, modules, and boot files
 
@@ -440,9 +445,14 @@ root but does not assign numeric IDs to `bin` and `daemon`. Crusoe assigns UID
 and GID 1 to `bin`, and UID and GID 2 to `daemon`.
 
 The skeleton creates `/etc/passwd`, `/etc/group`, `/etc/shadow`, `/etc/gshadow`,
-and `/etc/shells` only when each file is absent; later runs leave existing files
-untouched. The initial `/etc/shells` lists `/bin/sh`, `/bin/bash`, `/usr/bin/sh`,
-and `/usr/bin/bash`, allowing `chsh` to validate those installed shells.
+and `/etc/shells` only when each file is absent. Its group database includes
+`utmp` with GID 22. The initial `/etc/shells` lists `/bin/sh`, `/bin/bash`,
+`/usr/bin/sh`, and `/usr/bin/bash`, allowing `chsh` to validate those installed
+shells.
+
+For login history, it also creates missing `/var/log/wtmp` and `/var/log/btmp`
+files. On a fresh image, both are owned by `root:utmp`: `/var/log/wtmp` uses
+mode `0664`, while `/var/log/btmp` uses `0660`.
 
 The initial root password is empty, while the bin and daemon passwords remain
 locked. The PAM login policy permits an empty password only for root and only
@@ -488,8 +498,18 @@ stat -c '%A %a %U:%G %n' \
 ```
 
 The command should end in `/usr/bin/login console`, and all three tools should
-be `root:root` with mode `4755`. You can also confirm that the target reads its
-shell list correctly:
+be `root:root` with mode `4755`. Check the accounting group and persistent
+files as well:
+
+```bash
+grep '^utmp:' /mnt/etc/group
+stat -c '%A %a %U:%G %n' \
+  /mnt/var/log/wtmp /mnt/var/log/btmp
+```
+
+The group entry should be `utmp:x:22:`. The wtmp file should be `root:utmp`
+with mode `0664`, and btmp should be `root:utmp` with mode `0660`. You can also
+confirm that the target reads its shell list correctly:
 
 ```bash
 chroot /mnt /usr/bin/chsh --list-shells
@@ -500,6 +520,12 @@ that the login prompt appears and remains stable. On a fresh image, log in as
 `root` with an empty password, set a root password with `passwd`, and create a
 password-protected test user before testing `chfn`, `chsh`, and `newgrp` as that
 user.
+
+After logging in, `last` should show the session and `last reboot` should show
+boot records. `who` should show the current session, and `lastb` should read
+btmp (initially empty until a failed login is recorded). Log out and back in,
+then reboot to confirm that subsequent records are appended and history
+persists.
 
 ## Planned target system
 
