@@ -1,0 +1,44 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+tarball=$(fetch \
+  "https://ftp.gnu.org/gnu/binutils/binutils-$CRUSOE_BINUTILS_VERSION.$CRUSOE_BINUTILS_SUFFIX" \
+  "$CRUSOE_BINUTILS_SHA256")
+
+work="/tmp/bootable-binutils-$CRUSOE_BINUTILS_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/binutils-$CRUSOE_BINUTILS_VERSION"
+build="$work/build"
+mkdir -p "$build"
+cd "$build"
+
+# Pass the installed Zstd flags to Binutils' configure scripts, including its
+# recursive configure steps, without requiring pkg-config.
+export ZSTD_CFLAGS="-I/usr/include"
+export ZSTD_LIBS="-L/usr/lib64 -lzstd"
+
+"$src/configure" \
+  --prefix=/usr \
+  --libdir=/usr/lib64 \
+  --with-system-zlib \
+  --with-zstd \
+  --disable-nls \
+  --disable-gprofng \
+  --enable-plugins \
+  --enable-new-dtags \
+  --enable-default-hash-style=gnu \
+  --enable-deterministic-archives
+
+# Keep the native tools and linker scripts in the standard /usr locations.
+make tooldir=/usr -j"$(nproc)"
+make tooldir=/usr DESTDIR=/mnt install
+
+rm -rf "$work"

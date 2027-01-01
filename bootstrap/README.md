@@ -172,9 +172,17 @@ They execute in this order:
 
 1. Install Linux userspace headers, then build zlib and ncurses.
 2. Build Perl and Texinfo.
-3. Rebuild Binutils, then build M4, Bison, Flex, bc, and pkgconf.
-4. Build OpenSSL and bzip2.
-5. Build Python and rebuild glibc for both ABIs.
+3. Build M4, Bison, and Flex.
+4. Rebuild Binutils.
+5. Build bc, pkgconf, OpenSSL, bzip2, and Python.
+6. Rebuild glibc for both ABIs.
+
+This order matters because the rebuilt `ar` and `ranlib` need Flex's `libfl`
+library in order to start. M4, Bison, and Flex therefore build first with the
+initial chroot Binutils. Once Flex is installed, its step refreshes the
+builder's library cache (its index of shared libraries) so those commands can
+find the library. The rebuilt Binutils is then used for every later package,
+including glibc.
 
 The order supplies the tools and libraries needed by later steps. Ncurses
 provides terminal handling and terminfo data for the builder. Texinfo provides
@@ -222,11 +230,11 @@ current order is:
 
 1. Create the target skeleton and build GCC.
 2. Build OpenSSL and the target CA bundle.
-3. Build zlib, XZ, Zstandard, and target bzip2, then build kmod with zlib, XZ,
-   and Zstandard support.
+3. Build zlib, XZ, Zstandard, and target bzip2, then build M4 and Flex,
+   followed by kmod with zlib, XZ, and Zstandard support.
 4. Build elfutils, export kernel headers, then build the kernel and modules.
-5. Build target glibc for both ABIs, then ncurses for both ABIs, Bash, and
-   Coreutils.
+5. Build target glibc for both ABIs, then Binutils, ncurses for both ABIs,
+   Bash, and Coreutils.
 6. Build Python, Meson, Ninja, libxcrypt, and Linux-PAM, then build util-linux
    and Shadow with one provider for each account utility. Install the target
    PAM policy, build libcap and Dinit, then build GRUB and install its BIOS
@@ -240,10 +248,19 @@ into the target only; the inchroot build remains the builder's 64-bit bzip2.
 Python is built for the target only; the builder already has Python from the
 inchroot stage. Python, Meson, and Ninja are native 64-bit build tools in the
 target. The other target-only installs are glibc, the kernel, the CA bundle,
-util-linux, Shadow, and Dinit. The PAM policy and Dinit service definitions
-are also installed only into the target. GRUB's native utilities
-and BIOS files are installed into both roots; its `grub-install` command runs
-in the builder and writes the target disk's boot code.
+M4, Flex, Binutils, util-linux, Shadow, and Dinit. The PAM policy and Dinit
+service definitions are also installed only into the target. GRUB's native
+utilities and BIOS files are installed into both roots; its `grub-install`
+command runs in the builder and writes the target disk's boot code.
+
+The target's Binutils programs are 64-bit executables, but they can assemble
+and link both 64-bit and 32-bit x86 programs for later package builds.
+
+The target also needs its own M4 and Flex. Flex calls M4 while generating a
+scanner and installs `libfl`, which `ar` and `ranlib` need in order to start.
+The Flex step refreshes the target's library cache so those commands can find
+`libfl`. M4 and Binutils add no new shared libraries, so they need no separate
+cache refresh.
 
 The GCC build applies
 [`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes
@@ -515,6 +532,41 @@ confirm that the target reads its shell list correctly:
 chroot /mnt /usr/bin/chsh --list-shells
 ```
 
+Next, check that the target's native build tools start successfully. These
+commands run from the builder, but each `chroot` command executes a program
+from the target:
+
+```bash
+for tool in m4 flex as ld ar ranlib; do
+  chroot /mnt "/usr/bin/$tool" --version
+done
+```
+
+Each command should print a version and exit successfully.
+
+Then check the `libfl` library installed by Flex and used by Binutils:
+
+```bash
+chroot /mnt /usr/sbin/ldconfig -p | grep libfl
+chroot /mnt /usr/bin/ldd /usr/bin/ar /usr/bin/ranlib
+readelf -d /mnt/usr/bin/ar | grep NEEDED
+readelf -d /mnt/usr/bin/ranlib | grep NEEDED
+```
+
+The cache output should include `libfl.so.2`, and `ldd` should not report
+`not found`. In both `readelf` outputs, `libfl.so.2` should appear in the
+program's list of required libraries. This confirms that `ar` and `ranlib` use
+libraries from the target rather than depending on the builder's filesystem.
+
+To check behavior rather than just installation, try real work with the tools:
+
+- Assemble, link, and run a small program in both 64-bit and 32-bit x86 modes.
+- Create and index a small archive with `ar` and `ranlib`.
+- Generate, compile, and run a small Flex scanner linked with `-lfl`.
+
+These tests exercise the target's M4, Flex, Binutils, and libfl together and
+can catch problems that a successful build or version check would miss.
+
 Finally, boot the serial-console Dinit entry for a runtime smoke test. Confirm
 that the login prompt appears and remains stable. On a fresh image, log in as
 `root` with an empty password, set a root password with `passwd`, and create a
@@ -532,14 +584,14 @@ persists.
 The bootable stage is a first foundation, not yet a complete package-managed
 buildroot. The eventual RPM build environment needs:
 
-- Binutils and GNU Make; the bootable stage now installs a full multilib GCC
-  and its compiler runtimes.
+- GNU Make is still needed. The bootable stage already provides Binutils, M4,
+  Flex, a full multilib GCC, and its compiler runtimes.
 - Basic and source tools such as Bash, Coreutils, Sed, Grep with PCRE2 for
   `-P`, Gawk, Findutils, Diffutils, Patch, Tar, Gzip, Bzip2, XZ, Zstandard,
   zlib, Git, and `file`. Several are already installed by the bootable stage.
 - RPM and `rpm-build`, plus package build tools such as Autoconf, Automake,
-  Libtool, M4, Bison, Flex, bc, pkgconf, Gettext, Perl, Python, CMake, Meson,
-  Ninja, and Texinfo.
+  Libtool, Bison, bc, pkgconf, Gettext, Perl, Python, CMake, Meson, Ninja,
+  and Texinfo.
 
 The builder's curl is not installed in the target; the target needs its own
 curl if it will fetch sources after booting. Each RPM spec should list its

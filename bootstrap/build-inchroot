@@ -30,10 +30,10 @@ if [[ "$build_inchroot" == true ]]; then
   ./inchroot/ncurses
   ./inchroot/perl
   ./inchroot/texinfo
-  ./inchroot/binutils
   ./inchroot/m4
   ./inchroot/bison
   ./inchroot/flex
+  ./inchroot/binutils
   ./inchroot/bc
   ./inchroot/pkgconf
   ./inchroot/openssl
@@ -53,10 +53,13 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/xz
   ./bootable/zstd
   ./bootable/bzip2
+  ./bootable/m4
+  ./bootable/flex
   ./bootable/kmod
   ./bootable/elfutils
   ./bootable/kernel
   ./bootable/glibc
+  ./bootable/binutils
   ./bootable/ncurses
   ./bootable/bash
   ./bootable/coreutils
