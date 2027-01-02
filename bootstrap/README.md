@@ -436,11 +436,14 @@ kernel modules will require a separate kernel development tree.
 The kernel is built from the upstream x86_64 defconfig merged with
 [`bootable/kernel.config`](bootable/kernel.config). The configuration enables
 the target's virtio disk and network drivers, MBR partition support, ext4,
-IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution. It also
-enables framebuffer console support and VESA DRM. `CONFIG_DRM_PANIC_SCREEN`
-is set to `kmsg`, so the DRM panic screen displays recent kernel log messages
-after a panic. Kbuild receives the builder's OpenSSL and elfutils libraries
-for host tools. The target kernel itself does not need OpenSSL at runtime.
+IPv4, IPv6, automatic `/dev` population, and 32-bit x86 execution. TCP, UDP,
+and raw socket diagnostics for IPv4 and IPv6, plus UNIX-domain socket
+diagnostics, are enabled for the `ss` command; unrelated socket diagnostics
+remain disabled. It also enables framebuffer
+console support and VESA DRM. `CONFIG_DRM_PANIC_SCREEN` is set to `kmsg`, so
+the DRM panic screen displays recent kernel log messages after a panic.
+Kbuild receives the builder's OpenSSL and elfutils libraries for host tools.
+The target kernel itself does not need OpenSSL at runtime.
 
 ## First boot and current disk setup
 
