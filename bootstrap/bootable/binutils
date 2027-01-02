@@ -40,5 +40,6 @@ export ZSTD_LIBS="-L/usr/lib64 -lzstd"
 # Keep the native tools and linker scripts in the standard /usr locations.
 make tooldir=/usr -j"$(nproc)"
 make tooldir=/usr DESTDIR=/mnt install
+ldconfig -r /mnt
 
 rm -rf "$work"
