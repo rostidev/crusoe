@@ -64,6 +64,7 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/bash
   ./bootable/coreutils
   ./bootable/python
+  ./bootable/iproute2
   ./bootable/meson
   ./bootable/ninja
   ./bootable/libxcrypt

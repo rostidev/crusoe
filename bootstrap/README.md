@@ -243,11 +243,11 @@ current order is:
 4. Build elfutils, export kernel headers, then build the kernel and modules.
 5. Build target glibc for both ABIs, then Binutils, ncurses for both ABIs,
    Bash, and Coreutils.
-6. Build Python, Meson, Ninja, libxcrypt, and Linux-PAM, then build util-linux
-   and Shadow with one provider for each account utility. Install the target
-   PAM policy, build libcap, acpid, and Dinit, install the initial Dinit
-   configuration, then build GRUB and install its BIOS boot code on the disk
-   containing the target partition mounted at `/mnt`.
+6. Build Python and iproute2, then Meson, Ninja, libxcrypt, and Linux-PAM.
+   Build util-linux and Shadow with one provider for each account utility.
+   Install the target PAM policy, build libcap, acpid, and Dinit, install the
+   initial Dinit configuration, then build GRUB and install its BIOS boot code
+   on the disk containing the target partition mounted at `/mnt`.
 
 GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, Coreutils,
 Meson, Ninja, libxcrypt, Linux-PAM, and libcap are built in this stage and
@@ -257,11 +257,11 @@ into the target only; the inchroot build remains the builder's 64-bit bzip2.
 Python is built for the target only; the builder already has Python from the
 inchroot stage. Python, Meson, and Ninja are native 64-bit build tools in the
 target. The other target-only installs are glibc, the kernel, the CA bundle,
-M4, Flex, Binutils, util-linux, Shadow, acpid, and Dinit. The PAM policy and
-initial Dinit configuration are installed only into the target by separate
-configuration scripts. GRUB's native utilities and BIOS files are installed
-into both roots; its `grub-install` command runs in the builder and writes the
-target disk's boot code.
+M4, Flex, Binutils, iproute2, util-linux, Shadow, acpid, and Dinit. The PAM
+policy and initial Dinit configuration are installed only into the target by
+separate configuration scripts. GRUB's native utilities and BIOS files are
+installed into both roots; its `grub-install` command runs in the builder and
+writes the target disk's boot code.
 
 The target's Binutils programs are 64-bit executables, but they can assemble
 and link both 64-bit and 32-bit x86 programs for later package builds.
@@ -271,6 +271,13 @@ scanner and installs `libfl`, which `ar` and `ranlib` need in order to start.
 The Flex step refreshes the target's library cache so those commands can find
 `libfl`. M4 and Binutils add no new shared libraries, so they need no separate
 cache refresh.
+
+The iproute2 package installs `ip`, `ss`, `tc`, `bridge`, and related tools in
+`/usr/sbin` through the merged-/usr `/sbin` symlink, with `tc` data files in
+`/usr/lib64/tc`. Optional external libraries are disabled for this initial
+package. It follows Python because `routel` needs Python and finds `ip` through
+`PATH`. These tools inspect and manually configure networking; DHCP and
+boot-time network setup remain separate later steps.
 
 The GCC build applies
 [`gcc-stage1-cxx17.patch`](bootable/patches/gcc-stage1-cxx17.patch). It changes
@@ -295,7 +302,8 @@ command-line tools. The ncurses install keeps the shared headers and terminfo
 data from the 64-bit build while retaining the 32-bit libraries. The ncurses
 builds retain wide-character support and use `--with-termlib=tinfo`, which
 provides the `libtinfo` name that Bash's configure script probes. Python, Bash,
-Coreutils, and util-linux are currently built for the native 64-bit ABI.
+Coreutils, iproute2, and util-linux are currently built for the native 64-bit
+ABI.
 The bootable Coreutils build follows OpenSSL with support enabled, so it links
 against the `libcrypto` build installed in both roots. Its configure step sets
 `FORCE_UNSAFE_CONFIGURE=1` because Coreutils refuses to configure as root by
@@ -496,8 +504,9 @@ switch resolution when the kernel's DRM driver takes over. The initial
 system does not use an initramfs: storage and ext4 support needed to mount
 the target root are built into the kernel. An initramfs can be added later if
 the boot setup needs early userspace for encrypted root, LVM, RAID, or drivers
-loaded as modules. The configured virtio network driver is built in, but
-userspace network configuration still needs to be added.
+loaded as modules. The configured virtio network driver is built in and
+iproute2 provides manual configuration tools, but automatic userspace network
+configuration still needs to be added.
 
 ### Initial accounts and security
 
@@ -614,6 +623,34 @@ done
 
 Each command should print a version and exit successfully.
 
+Check the iproute2 commands and their target configuration and data files as
+well:
+
+```bash
+for tool in ip ss tc bridge; do
+  chroot /mnt "/usr/sbin/$tool" -V
+done
+chroot /mnt /usr/sbin/ip -brief link
+chroot /mnt /usr/sbin/ip -brief address
+test -f /mnt/usr/share/iproute2/rt_tables
+test -f /mnt/usr/lib64/tc/normal.dist
+```
+
+These `chroot` commands use the builder's running kernel. After booting the
+target with its own kernel, repeat the link and address checks and validate
+IPv4 and IPv6 TCP, UDP, and RAW inspection and UNIX-domain socket inspection
+without monitoring warnings:
+
+```bash
+ss -4 -t
+ss -6 -t
+ss -4 -u
+ss -6 -u
+ss -4 -w
+ss -6 -w
+ss -x
+```
+
 Then check the `libfl` library installed by Flex and used by Binutils:
 
 ```bash
@@ -690,11 +727,12 @@ bundle copied during bootstrap is initial trust data from the Fedora host; a
 Crusoe CA-certificates package should replace it later. A separate logging
 service has not been selected yet.
 
-For wired networking, the target needs a network configuration tool that can
-use IPv4 DHCP and IPv6 router advertisements; DNS resolution must also be
-configured. Portable OpenSSH can use a supported `libcrypto` implementation,
-including OpenSSL, and can be built without `libcrypto` with fewer available
-cryptographic algorithms. See the
+For wired networking, iproute2 is available for manual setup, but the target
+still needs a network configuration tool that can use IPv4 DHCP and IPv6
+router advertisements; DNS resolution must also be configured. Portable
+OpenSSH can use a supported `libcrypto` implementation, including OpenSSL,
+and can be built without `libcrypto` with fewer available cryptographic
+algorithms. See the
 [OpenSSH installation instructions](https://github.com/openssh/openssh-portable/blob/master/INSTALL).
 Linux-PAM and libxcrypt are already present for the initial local login. Other
 PAM-aware programs added later will need their own service policies.

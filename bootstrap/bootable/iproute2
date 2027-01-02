@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://cdn.kernel.org/pub/linux/utils/net/iproute2/iproute2-$CRUSOE_IPROUTE2_VERSION.$CRUSOE_IPROUTE2_SUFFIX" \
+  "$CRUSOE_IPROUTE2_SHA256")
+
+work="/tmp/bootable-iproute2-$CRUSOE_IPROUTE2_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/iproute2-$CRUSOE_IPROUTE2_VERSION"
+cd "$src"
+
+# Disable optional external libraries. Berkeley DB is probed directly, so
+# HAVE_BERKELEY_DB=n on the make command lines also omits arpd.
+PKG_CONFIG=false \
+  ./configure \
+    --prefix=/usr \
+    --libdir=/usr/lib64 \
+    --libbpf_force=off
+
+# Merged-/usr maps the default /sbin install path to /usr/sbin.
+make -j"$(nproc)" \
+  HAVE_BERKELEY_DB=n
+
+make \
+  HAVE_BERKELEY_DB=n \
+  DESTDIR="$target_root" \
+  install
+
+ldconfig -r "$target_root"
+
+rm -rf "$work"
