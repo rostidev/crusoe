@@ -2,7 +2,6 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-script_dir=$(pwd)
 source ../versions
 CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
 source ../fetch
@@ -37,18 +36,5 @@ make -j"$(nproc)"
 
 # Install Dinit into the target.
 make DESTDIR="$target_root" install
-
-# Install the initial service definitions into the target.
-install -d -m 0755 "$target_root/etc/dinit.d"
-install -m 0644 "$script_dir/dinit.d/boot" "$target_root/etc/dinit.d/boot"
-install -m 0644 \
-  "$script_dir/dinit.d/early-filesystems" \
-  "$target_root/etc/dinit.d/early-filesystems"
-install -m 0644 \
-  "$script_dir/dinit.d/console-login" \
-  "$target_root/etc/dinit.d/console-login"
-install -m 0755 \
-  "$script_dir/dinit.d/early-filesystems.sh" \
-  "$target_root/etc/dinit.d/early-filesystems.sh"
 
 rm -rf "$work"

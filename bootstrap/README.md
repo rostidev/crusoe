@@ -30,6 +30,7 @@ configuration and installation steps.
   - [Libraries and ABI layout](#libraries-and-abi-layout)
   - [Account tools and authentication](#account-tools-and-authentication)
   - [Dinit and early boot](#dinit-and-early-boot)
+  - [Power-button shutdown](#power-button-shutdown)
   - [Kernel, modules, and boot files](#kernel-modules-and-boot-files)
 - [First boot and current disk setup](#first-boot-and-current-disk-setup)
   - [GRUB and kernel boot](#grub-and-kernel-boot)
@@ -244,8 +245,9 @@ current order is:
    Bash, and Coreutils.
 6. Build Python, Meson, Ninja, libxcrypt, and Linux-PAM, then build util-linux
    and Shadow with one provider for each account utility. Install the target
-   PAM policy, build libcap and Dinit, then build GRUB and install its BIOS
-   boot code on the disk containing the target partition mounted at `/mnt`.
+   PAM policy, build libcap, acpid, and Dinit, install the initial Dinit
+   configuration, then build GRUB and install its BIOS boot code on the disk
+   containing the target partition mounted at `/mnt`.
 
 GCC, OpenSSL, zlib, XZ, Zstandard, kmod, elfutils, ncurses, Bash, Coreutils,
 Meson, Ninja, libxcrypt, Linux-PAM, and libcap are built in this stage and
@@ -255,10 +257,11 @@ into the target only; the inchroot build remains the builder's 64-bit bzip2.
 Python is built for the target only; the builder already has Python from the
 inchroot stage. Python, Meson, and Ninja are native 64-bit build tools in the
 target. The other target-only installs are glibc, the kernel, the CA bundle,
-M4, Flex, Binutils, util-linux, Shadow, and Dinit. The PAM policy and Dinit
-service definitions are also installed only into the target. GRUB's native
-utilities and BIOS files are installed into both roots; its `grub-install`
-command runs in the builder and writes the target disk's boot code.
+M4, Flex, Binutils, util-linux, Shadow, acpid, and Dinit. The PAM policy and
+initial Dinit configuration are installed only into the target by separate
+configuration scripts. GRUB's native utilities and BIOS files are installed
+into both roots; its `grub-install` command runs in the builder and writes the
+target disk's boot code.
 
 The target's Binutils programs are 64-bit executables, but they can assemble
 and link both 64-bit and 32-bit x86 programs for later package builds.
@@ -353,8 +356,10 @@ the build omit commands provided by util-linux and the legacy `faillog`.
 The bootable stage builds libcap's native 64-bit library and development files
 before Dinit. Dinit is compiled with support for shutdown, cgroups,
 capabilities, I/O priority, OOM score adjustment, utmpx, and supplementary
-group initialization. The target gets a `boot` service that starts the
-console-login service after early filesystem setup.
+group initialization. After both acpid and Dinit are built, the separate
+`dinit-config` script installs the initial service graph. The target gets a
+`boot` service that starts console login and acpid after early filesystem
+setup.
 
 That setup mounts `/proc`, `/sys`, `/dev`, `/dev/pts`, `/dev/shm`, and `/run`,
 then creates `/run/lock` and `/run/udev`, the root-owned `/run/faillock` tally
@@ -375,6 +380,37 @@ PID 1.
 Dinit records boot time through `starts-rwfs`, and `login` updates utmp and
 wtmp after successful authentication. The skeleton also creates persistent
 `/var/log/wtmp` and `/var/log/btmp` files for `last` and `lastb`.
+
+### Power-button shutdown
+
+The target-only acpid build installs `/usr/sbin/acpid`,
+`/usr/bin/acpi_listen`, and the upstream `/usr/sbin/kacpimon` diagnostic tool.
+The separate `dinit-config` script installs the service and power-button
+policy. The `acpid` service starts after `early-filesystems`, is a dependency
+of `boot`, and runs acpid in the foreground with event logging to
+`/var/log/acpid.log`. Its event socket is restricted to root. The `-L` path is
+an event-processing inhibit file rather than a conventional daemon lock:
+acpid ignores events while it exists. The inhibit file and socket live directly
+under root-owned `/run`, avoiding the default inhibit-file location in
+world-writable `/run/lock`. If acpid crashes, Dinit restarts it after one second
+without rolling back `boot` or `console-login`.
+
+The `/etc/acpi/events/power-button` rule accepts both `button/power...` and
+`button power...` kernel event formats. Its action runs
+`/usr/libexec/crusoe-power-button`, which atomically creates the `0700`
+guard `/run/crusoe-power-button.shutdown` to suppress repeated presses
+while shutdown is pending. The first event invokes Dinit's existing
+`/usr/sbin/poweroff`; a failed invocation is reported and removes the guard
+when possible so a later press can retry. Unexpected guard-creation errors are
+reported instead of being treated as duplicate presses. The poweroff path
+preserves Dinit's service rollback, process termination, swap disable,
+filesystem unmount, and final kernel poweroff.
+
+The generated kernel already includes ACPI, the ACPI button driver, input,
+and evdev support. No elogind, D-Bus, or Polkit stack is required for this
+minimal power-button policy. Manual `poweroff` validates the shutdown path
+independently; QEMU's `system_powerdown` monitor command validates the
+complete ACPI event path.
 
 ### Kernel, modules, and boot files
 
@@ -505,15 +541,27 @@ Dinit's early-filesystems service creates `/run/lock` during startup.
 After a build, you can check the image before booting it. Run these commands
 inside the builder chroot with the target mounted at `/mnt`.
 
-Validate the dinit service definitions from within the target root:
+Validate the Dinit service definitions from within the target root:
 
 ```bash
 chroot /mnt /usr/bin/dinit-check -d /etc/dinit.d \
-  console-login boot early-filesystems
+  console-login acpid boot early-filesystems
 ```
 
-A successful check reports `No problems found.` Next, confirm the console
-login command and account-tool permissions:
+A successful check reports `No problems found.` Confirm the acpid executables,
+event rule, and handler permissions as well:
+
+```bash
+stat -c '%A %a %U:%G %n' \
+  /mnt/usr/sbin/acpid /mnt/usr/bin/acpi_listen /mnt/usr/sbin/kacpimon \
+  /mnt/usr/libexec/crusoe-power-button \
+  /mnt/etc/acpi/events/power-button
+grep -E '^(event|action)=' /mnt/etc/acpi/events/power-button
+```
+
+The executables and handler should be `root:root` with mode `0755`; the event
+rule should be `root:root` with mode `0644`. Next, confirm the console login
+command and account-tool permissions:
 
 ```bash
 grep '^command =' /mnt/etc/dinit.d/console-login
@@ -597,6 +645,15 @@ boot records. `who` should show the current session, and `lastb` should read
 btmp (initially empty until a failed login is recorded). Log out and back in,
 then reboot to confirm that subsequent records are appended and history
 persists.
+
+Confirm that `dinitctl status acpid` reports a started service and inspect
+`/var/log/acpid.log`. To test the physical-event path, issue `system_powerdown`
+in the QEMU monitor. The log should record the button event and action,
+followed by the same orderly Dinit rollback and kernel poweroff as manual
+`poweroff`.
+Issuing repeated `system_powerdown` commands during rollback should not start
+competing shutdowns. Reboot afterward and check the filesystem and login
+history.
 
 ## Planned target system
 

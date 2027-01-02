@@ -1,0 +1,10 @@
+# Deliver ACPI events to the actions configured under /etc/acpi/events.
+type = process
+command = /usr/sbin/acpid -f -l -L /run/acpid.lock -s /run/acpid.socket -m 0600
+logfile = /var/log/acpid.log
+restart = yes
+restart-limit-count = 0
+restart-delay = 1
+# Recover a crashed acpid without rolling back boot and console login.
+smooth-recovery = yes
+depends-on = early-filesystems

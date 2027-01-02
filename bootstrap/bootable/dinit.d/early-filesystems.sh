@@ -6,7 +6,7 @@ if [ "$#" -ne 1 ] || [ "$1" != start ]; then
   exit 2
 fi
 
-PATH=/usr/bin:/usr/sbin:/bin:/sbin
+PATH=/usr/sbin:/usr/bin
 export PATH
 
 mount_if_needed() {

@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+script_dir=$(pwd)
+
+target_root=/mnt
+
+# Install the initial Dinit service graph into the target.
+install -d -m 0755 "$target_root/etc/dinit.d"
+install -m 0644 "$script_dir/dinit.d/boot" "$target_root/etc/dinit.d/boot"
+install -m 0644 \
+  "$script_dir/dinit.d/early-filesystems" \
+  "$target_root/etc/dinit.d/early-filesystems"
+install -m 0644 \
+  "$script_dir/dinit.d/console-login" \
+  "$target_root/etc/dinit.d/console-login"
+install -m 0644 \
+  "$script_dir/dinit.d/acpid" \
+  "$target_root/etc/dinit.d/acpid"
+install -m 0755 \
+  "$script_dir/dinit.d/early-filesystems.sh" \
+  "$target_root/etc/dinit.d/early-filesystems.sh"
+
+# Install the acpid power-button integration.
+install -d -m 0755 \
+  "$target_root/etc/acpi/events" \
+  "$target_root/usr/libexec"
+install -m 0644 \
+  "$script_dir/acpid.d/power-button" \
+  "$target_root/etc/acpi/events/power-button"
+install -m 0755 \
+  "$script_dir/acpid.d/power-button.sh" \
+  "$target_root/usr/libexec/crusoe-power-button"

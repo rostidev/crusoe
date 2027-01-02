@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")"
+source ../versions
+CRUSOE_FETCH_CACHE_ROOT=/bootstrap/sources
+source ../fetch
+
+target_root=/mnt
+
+tarball=$(fetch \
+  "https://downloads.sourceforge.net/sourceforge/acpid2/acpid-$CRUSOE_ACPID_VERSION.$CRUSOE_ACPID_SUFFIX" \
+  "$CRUSOE_ACPID_SHA256")
+
+work="/tmp/bootable-acpid-$CRUSOE_ACPID_VERSION"
+rm -rf "$work"
+mkdir -p "$work"
+tar xf "$tarball" -C "$work"
+
+src="$work/acpid-$CRUSOE_ACPID_VERSION"
+cd "$src"
+
+./configure \
+  --prefix=/usr \
+  --bindir=/usr/bin \
+  --sbindir=/usr/sbin \
+  --sysconfdir=/etc \
+  --mandir=/usr/share/man
+
+make -j"$(nproc)"
+make DESTDIR="$target_root" install
+
+rm -rf "$work"

@@ -1,0 +1,3 @@
+# Match only power-button events in both kernel event formats.
+event=^button[ /]power([. ]|$)
+action=/usr/libexec/crusoe-power-button

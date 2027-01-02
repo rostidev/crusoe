@@ -1,3 +1,4 @@
 # Dinit starts the boot service automatically when it runs as system init.
 type = internal
 depends-on: console-login
+depends-on: acpid

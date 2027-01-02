@@ -72,6 +72,8 @@ if [[ "$build_bootable" == true ]]; then
   ./bootable/shadow
   ./bootable/pam-config
   ./bootable/libcap
+  ./bootable/acpid
   ./bootable/dinit
+  ./bootable/dinit-config
   ./bootable/grub
 fi
